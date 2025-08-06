@@ -1,98 +1,66 @@
 <?php
 require_once 'config.php';
 
-// Fetch recent posts from database (when connected)
-// For demo purposes, using sample data
-$featured_posts = [
-    [
-        'id' => 1,
-        'title' => '10 Windows 11 Tricks That Will Blow Your Mind',
-        'description' => 'Discover hidden features that Microsoft doesn\'t want you to know about.',
-        'featured_image' => 'assets/images/sample-hero.jpg',
-        'category' => 'Windows 11',
-        'views' => 15420,
-        'created_at' => '2025-08-04'
-    ]
-];
+// Fetch real posts from database
+$featured_posts = [];
+$recent_videos = [];
+$trending_articles = [];
 
-$recent_videos = [
-    [
-        'id' => 2,
-        'title' => 'Fix Windows 10 In Under 5 Minutes',
-        'description' => 'The ultimate speed optimization guide everyone\'s talking about.',
-        'featured_image' => 'assets/images/sample1.jpg',
-        'category' => 'Windows 10',
-        'views' => 8230,
-        'youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-    ],
-    [
-        'id' => 3,
-        'title' => 'WiFi Not Working? Try This Secret Method',
-        'description' => 'Network engineers hate this one simple trick.',
-        'featured_image' => 'assets/images/sample2.jpg',
-        'category' => 'Windows 11',
-        'views' => 12450,
-        'youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-    ],
-    [
-        'id' => 4,
-        'title' => 'Install Windows 11 Without TPM (Works 100%)',
-        'description' => 'Bypass Microsoft\'s restrictions with this proven method.',
-        'featured_image' => 'assets/images/sample3.jpg',
-        'category' => 'Windows 11',
-        'views' => 9876,
-        'youtube_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-    ]
-];
+try {
+    // Get featured post (most recent published post)
+    $stmt = $pdo->prepare("SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT 1");
+    $stmt->execute();
+    $featured_post = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($featured_post) {
+        $featured_posts[] = $featured_post;
+    }
 
-$trending_articles = [
-    [
-        'id' => 5,
-        'title' => '15 Hidden Windows Features You Never Knew Existed',
-        'description' => 'These secret features will make you feel like a Windows wizard.',
-        'featured_image' => 'assets/images/sample4.jpg',
-        'category' => 'Tutorial',
-        'views' => 18640
-    ],
-    [
-        'id' => 6,
-        'title' => 'Why Your PC Is Slow (And How To Fix It)',
-        'description' => 'The shocking truth about what\'s really slowing down your computer.',
-        'featured_image' => 'assets/images/sample5.jpg',
-        'category' => 'Windows 10',
-        'views' => 7823
-    ],
-    [
-        'id' => 7,
-        'title' => 'Protect Your PC From Hackers With These 7 Steps',
-        'description' => 'Cybersecurity experts reveal their top secrets.',
-        'featured_image' => 'assets/images/sample6.jpg',
-        'category' => 'Security',
-        'views' => 11234
-    ]
-];
+    // Get recent video posts (posts with youtube_url)
+    $stmt = $pdo->prepare("SELECT * FROM posts WHERE status = 'published' AND youtube_url IS NOT NULL AND youtube_url != '' ORDER BY created_at DESC LIMIT 3");
+    $stmt->execute();
+    $recent_videos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Get trending articles (most viewed posts)
+    $stmt = $pdo->prepare("SELECT * FROM posts WHERE status = 'published' ORDER BY views DESC, created_at DESC LIMIT 6");
+    $stmt->execute();
+    $trending_articles = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (PDOException $e) {
+    // If database error, fall back to demo data
+    $featured_posts = [
+        [
+            'id' => 1,
+            'title' => 'Welcome to ' . $site_name,
+            'description' => 'Start creating your first post in the admin panel to see live content here.',
+            'featured_image' => 'assets/images/sample-hero.jpg',
+            'category' => 'Getting Started',
+            'views' => 0,
+            'created_at' => date('Y-m-d H:i:s')
+        ]
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $site_name; ?> - Viral Tech Tutorials</title>
+    <title><?php echo $site_name; ?> - Professional Tech Tutorials</title>
     <link href="assets/css/style.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <meta name="description" content="Discover viral Windows tutorials, hidden features, and tech secrets that everyone's sharing.">
+    <meta name="description" content="Professional Windows tutorials, step-by-step guides, and tech solutions for modern users.">
     
     <!-- Open Graph Meta Tags for Social Sharing -->
-    <meta property="og:title" content="<?php echo $site_name; ?> - Viral Tech Tutorials">
-    <meta property="og:description" content="Discover viral Windows tutorials, hidden features, and tech secrets that everyone's sharing.">
+    <meta property="og:title" content="<?php echo $site_name; ?> - Professional Tech Tutorials">
+    <meta property="og:description" content="Professional Windows tutorials, step-by-step guides, and tech solutions for modern users.">
     <meta property="og:image" content="<?php echo $site_url; ?>/assets/images/sample-hero.jpg">
     <meta property="og:url" content="<?php echo $site_url; ?>">
     <meta property="og:type" content="website">
     
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="<?php echo $site_name; ?> - Viral Tech Tutorials">
-    <meta name="twitter:description" content="Discover viral Windows tutorials, hidden features, and tech secrets that everyone's sharing.">
+    <meta name="twitter:title" content="<?php echo $site_name; ?> - Professional Tech Tutorials">
+    <meta name="twitter:description" content="Professional Windows tutorials, step-by-step guides, and tech solutions for modern users.">
     <meta name="twitter:image" content="<?php echo $site_url; ?>/assets/images/sample-hero.jpg">
 </head>
 <body>
@@ -100,26 +68,35 @@ $trending_articles = [
 <header>
     <div class="header-container">
         <h1><?php echo $site_name; ?></h1>
-        <button class="nav-toggle" onclick="toggleNav()">
+        <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle navigation">
             <i class="fas fa-bars"></i>
         </button>
         <nav id="mainNav">
-            <a href="index.php"><i class="fas fa-home"></i> Home</a>
-            <a href="category.php?cat=Windows 10"><i class="fab fa-windows"></i> Windows 10</a>
-            <a href="category.php?cat=Windows 11"><i class="fas fa-desktop"></i> Windows 11</a>
-            <a href="about.php"><i class="fas fa-info-circle"></i> About</a>
-            <a href="contact.php"><i class="fas fa-envelope"></i> Contact</a>
+            <a href="index.php" class="active">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
+            <a href="category.php?cat=Windows 10">
+                <i class="fab fa-windows"></i>
+                <span>Windows 10</span>
+            </a>
+            <a href="category.php?cat=Windows 11">
+                <i class="fas fa-desktop"></i>
+                <span>Windows 11</span>
+            </a>
+            <a href="about.php">
+                <i class="fas fa-info-circle"></i>
+                <span>About</span>
+            </a>
+            <a href="contact.php">
+                <i class="fas fa-envelope"></i>
+                <span>Contact</span>
+            </a>
         </nav>
     </div>
 </header>
 
 <div class="container">
-    <!-- Trending Banner -->
-    <div class="trending-banner animate-fade-in">
-        <h3>🔥 Trending Now</h3>
-        <p>These Windows tutorials are going viral - join millions who've already discovered these secrets!</p>
-    </div>
-
     <!-- Hero Featured Post -->
     <?php if (!empty($featured_posts)): ?>
     <?php $featured = $featured_posts[0]; ?>
@@ -129,31 +106,42 @@ $trending_articles = [
             <span class="category-tag"><?php echo $featured['category']; ?></span>
             <h2><?php echo htmlspecialchars($featured['title']); ?></h2>
             <p><?php echo htmlspecialchars($featured['description']); ?></p>
-            <div class="view-count">
-                <i class="fas fa-eye"></i>
-                <span><?php echo number_format($featured['views']); ?> views</span>
-                <i class="fas fa-fire trending-icon"></i>
-                <span>Trending</span>
+            <div class="view-count" style="margin-top: 1rem;">
+                <div>
+                    <i class="fas fa-eye"></i>
+                    <span><?php echo number_format($featured['views']); ?> views</span>
+                </div>
+                <div>
+                    <i class="fas fa-calendar"></i>
+                    <span><?php echo date('M j, Y', strtotime($featured['created_at'])); ?></span>
+                </div>
             </div>
         </div>
     </div>
     <?php endif; ?>
 
+    <!-- Trending Banner -->
+    <div class="trending-banner animate-fade-in">
+        <h3><i class="fas fa-fire"></i> Trending Now</h3>
+        <p>Discover the most popular Windows tutorials and tech guides everyone's reading this week</p>
+    </div>
+
     <!-- Recent Videos Section -->
-    <h2 class="section-title">🎥 Viral Video Tutorials</h2>
-    <p class="section-subtitle">Watch these game-changing tutorials that everyone's sharing</p>
+    <h2 class="section-title">Latest Video Tutorials</h2>
+    <p class="section-subtitle">Watch our step-by-step video guides to master Windows like a pro</p>
+    
     <div class="grid grid-featured">
         <?php foreach($recent_videos as $video): ?>
-            <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $video['id']; ?>'">
+            <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $video['id']; ?>'" role="button" tabindex="0">
                 <div style="position: relative;">
                     <img src="<?php echo $video['featured_image']; ?>" alt="<?php echo htmlspecialchars($video['title']); ?>">
-                    <div style="position: absolute; top: 15px; left: 15px;">
+                    <div style="position: absolute; top: 1rem; left: 1rem;">
                         <span class="category-tag"><?php echo $video['category']; ?></span>
                     </div>
                     <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
-                                background: rgba(255, 71, 87, 0.9); width: 60px; height: 60px; 
-                                border-radius: 50%; display: flex; align-items: center; justify-content: center;
-                                color: white; font-size: 1.2rem;">
+                                width: 60px; height: 60px; border-radius: 50%; 
+                                background: rgba(37, 99, 235, 0.9); color: white; 
+                                display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
                         <i class="fas fa-play"></i>
                     </div>
                 </div>
@@ -161,10 +149,14 @@ $trending_articles = [
                     <h3><?php echo htmlspecialchars($video['title']); ?></h3>
                     <p><?php echo htmlspecialchars($video['description']); ?></p>
                     <div class="view-count">
-                        <i class="fas fa-eye"></i>
-                        <span><?php echo number_format($video['views']); ?> views</span>
-                        <i class="fas fa-share-alt"></i>
-                        <span>Share</span>
+                        <div>
+                            <i class="fas fa-eye"></i>
+                            <span><?php echo number_format($video['views']); ?> views</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-play-circle"></i>
+                            <span>Watch</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -172,21 +164,22 @@ $trending_articles = [
     </div>
 
     <!-- Trending Articles Section -->
-    <h2 class="section-title">📰 Trending Articles</h2>
-    <p class="section-subtitle">The most shared Windows tutorials this week</p>
+    <h2 class="section-title">Popular Articles</h2>
+    <p class="section-subtitle">Our most-read tutorials and guides this month</p>
+    
     <div class="grid">
         <?php foreach($trending_articles as $article): ?>
-            <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $article['id']; ?>'">
+            <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $article['id']; ?>'" role="button" tabindex="0">
                 <div style="position: relative;">
                     <img src="<?php echo $article['featured_image']; ?>" alt="<?php echo htmlspecialchars($article['title']); ?>">
-                    <div style="position: absolute; top: 15px; left: 15px;">
+                    <div style="position: absolute; top: 1rem; left: 1rem;">
                         <span class="category-tag"><?php echo $article['category']; ?></span>
                     </div>
-                    <?php if ($article['views'] > 10000): ?>
-                    <div style="position: absolute; top: 15px; right: 15px; 
+                    <?php if ($article['views'] > 15000): ?>
+                    <div style="position: absolute; top: 1rem; right: 1rem; 
                                 background: var(--success-color); color: white; 
-                                padding: 5px 10px; border-radius: 15px; font-size: 0.8rem; font-weight: 600;">
-                        <i class="fas fa-fire"></i> HOT
+                                padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500;">
+                        <i class="fas fa-fire"></i> Popular
                     </div>
                     <?php endif; ?>
                 </div>
@@ -194,10 +187,14 @@ $trending_articles = [
                     <h3><?php echo htmlspecialchars($article['title']); ?></h3>
                     <p><?php echo htmlspecialchars($article['description']); ?></p>
                     <div class="view-count">
-                        <i class="fas fa-eye"></i>
-                        <span><?php echo number_format($article['views']); ?> views</span>
-                        <i class="fas fa-thumbs-up"></i>
-                        <span>Like</span>
+                        <div>
+                            <i class="fas fa-eye"></i>
+                            <span><?php echo number_format($article['views']); ?> views</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-book-open"></i>
+                            <span>Read</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -206,8 +203,8 @@ $trending_articles = [
 
     <!-- Newsletter Signup Section -->
     <div class="newsletter-signup animate-fade-in">
-        <h3>Join 50,000+ Tech Enthusiasts</h3>
-        <p>Get the latest viral tutorials delivered straight to your inbox</p>
+        <h3>Stay Updated</h3>
+        <p>Get the latest tutorials and tech tips delivered straight to your inbox</p>
         <form class="newsletter-form" method="post" action="subscribe.php">
             <input type="email" name="email" placeholder="Enter your email address" required>
             <button type="submit">
@@ -215,15 +212,18 @@ $trending_articles = [
                 Subscribe
             </button>
         </form>
+        <small style="color: var(--gray-500); margin-top: 1rem; display: block;">
+            Join 10,000+ subscribers. No spam, unsubscribe anytime.
+        </small>
     </div>
 </div>
 
 <!-- Floating Action Buttons -->
 <div class="floating-actions">
-    <a href="#top" class="fab" title="Back to Top">
+    <a href="#top" class="fab" title="Back to Top" aria-label="Back to top">
         <i class="fas fa-arrow-up"></i>
     </a>
-    <a href="contact.php" class="fab" title="Contact Us">
+    <a href="contact.php" class="fab" title="Contact Us" aria-label="Contact us">
         <i class="fas fa-comment"></i>
     </a>
 </div>
@@ -231,31 +231,52 @@ $trending_articles = [
 <footer>
     <div class="footer-content">
         <h3><?php echo $site_name; ?></h3>
-        <p>Your source for viral Windows tutorials and tech secrets</p>
+        <p>Professional Windows tutorials and tech guides for modern users</p>
         
         <div class="social-links">
-            <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
-            <a href="#" title="YouTube"><i class="fab fa-youtube"></i></a>
-            <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
-            <a href="#" title="TikTok"><i class="fab fa-tiktok"></i></a>
+            <a href="#" title="Facebook" aria-label="Follow us on Facebook">
+                <i class="fab fa-facebook-f"></i>
+            </a>
+            <a href="#" title="Twitter" aria-label="Follow us on Twitter">
+                <i class="fab fa-twitter"></i>
+            </a>
+            <a href="#" title="YouTube" aria-label="Subscribe to our YouTube channel">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="#" title="LinkedIn" aria-label="Connect on LinkedIn">
+                <i class="fab fa-linkedin-in"></i>
+            </a>
+            <a href="#" title="Instagram" aria-label="Follow us on Instagram">
+                <i class="fab fa-instagram"></i>
+            </a>
         </div>
         
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--gray-700); color: var(--gray-400);">
             <p>&copy; <?php echo date('Y'); ?> <?php echo $site_name; ?>. All Rights Reserved.</p>
-            <p style="margin-top: 10px; font-size: 0.9rem; opacity: 0.7;">
-                Made with ❤️ for Windows enthusiasts worldwide
+            <p style="margin-top: 0.5rem; font-size: 0.875rem;">
+                <a href="privacy.php" style="color: var(--gray-400); text-decoration: none;">Privacy Policy</a> • 
+                <a href="terms.php" style="color: var(--gray-400); text-decoration: none;">Terms of Service</a>
             </p>
         </div>
     </div>
 </footer>
 
 <script>
-// Enhanced JavaScript for modern interactions
+// Clean JavaScript for modern interactions
 function toggleNav() {
     const nav = document.getElementById('mainNav');
     nav.classList.toggle('active');
 }
+
+// Close mobile nav when clicking outside
+document.addEventListener('click', (e) => {
+    const nav = document.getElementById('mainNav');
+    const toggle = document.querySelector('.nav-toggle');
+    
+    if (nav.classList.contains('active') && !nav.contains(e.target) && !toggle.contains(e.target)) {
+        nav.classList.remove('active');
+    }
+});
 
 // Smooth scrolling for anchor links
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -271,11 +292,13 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// Add loading states to cards
-document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('click', function() {
-        this.style.opacity = '0.7';
-        this.style.transform = 'scale(0.98)';
+// Keyboard navigation for cards
+document.querySelectorAll('.card[role="button"]').forEach(card => {
+    card.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.click();
+        }
     });
 });
 
@@ -293,46 +316,12 @@ const observer = new IntersectionObserver((entries) => {
     });
 }, observerOptions);
 
-// Observe all cards for animation
-document.querySelectorAll('.card').forEach(card => {
-    observer.observe(card);
-});
-
-// Enhanced sharing functionality
-function shareContent(platform, title, url) {
-    const encodedTitle = encodeURIComponent(title);
-    const encodedUrl = encodeURIComponent(url);
-    
-    const shareUrls = {
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-        twitter: `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
-        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
-        whatsapp: `https://api.whatsapp.com/send?text=${encodedTitle} ${encodedUrl}`
-    };
-    
-    if (shareUrls[platform]) {
-        window.open(shareUrls[platform], '_blank', 'width=600,height=400');
-    }
-}
-
-// Add dynamic view counter animation
-function animateViewCount() {
-    document.querySelectorAll('.view-count span').forEach(span => {
-        if (span.textContent.includes('views')) {
-            span.style.transition = 'color 0.3s ease';
-            span.addEventListener('mouseenter', () => {
-                span.style.color = 'var(--primary-color)';
-            });
-            span.addEventListener('mouseleave', () => {
-                span.style.color = '';
-            });
-        }
-    });
-}
-
-// Initialize animations when page loads
+// Initialize animations
 document.addEventListener('DOMContentLoaded', () => {
-    animateViewCount();
+    // Observe all animatable elements
+    document.querySelectorAll('.card, .trending-banner, .newsletter-signup').forEach(el => {
+        observer.observe(el);
+    });
     
     // Add stagger animation to cards
     const cards = document.querySelectorAll('.card');
@@ -341,14 +330,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Close mobile nav when clicking outside
-document.addEventListener('click', (e) => {
-    const nav = document.getElementById('mainNav');
-    const toggle = document.querySelector('.nav-toggle');
+// Newsletter form enhancement
+document.querySelector('.newsletter-form')?.addEventListener('submit', function(e) {
+    const button = this.querySelector('button');
+    const originalText = button.innerHTML;
     
-    if (nav.classList.contains('active') && !nav.contains(e.target) && !toggle.contains(e.target)) {
-        nav.classList.remove('active');
-    }
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Subscribing...';
+    button.disabled = true;
+    
+    // Re-enable after response (in real implementation, this would be handled by the response)
+    setTimeout(() => {
+        button.innerHTML = originalText;
+        button.disabled = false;
+    }, 2000);
 });
 </script>
 

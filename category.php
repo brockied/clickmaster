@@ -4,76 +4,24 @@ require_once 'config.php';
 // Get category from URL like category.php?cat=Windows%2011
 $category = isset($_GET['cat']) ? $_GET['cat'] : '';
 
-// For demo purposes, using sample data
-// In real implementation: $stmt = $pdo->prepare("SELECT * FROM posts WHERE category = ? ORDER BY created_at DESC");
-$posts = [
-    [
-        'id' => 1,
-        'title' => '10 Windows 11 Tricks That Will Blow Your Mind',
-        'description' => 'Discover hidden features that Microsoft doesn\'t want you to know about.',
-        'featured_image' => 'assets/images/sample-hero.jpg',
-        'category' => 'Windows 11',
-        'views' => 15420,
-        'likes' => 892,
-        'created_at' => '2025-08-04'
-    ],
-    [
-        'id' => 2,
-        'title' => 'Fix Windows 11 Start Menu Issues',
-        'description' => 'Step-by-step guide to fix common Windows 11 Start Menu problems.',
-        'featured_image' => 'assets/images/sample1.jpg',
-        'category' => 'Windows 11',
-        'views' => 8230,
-        'likes' => 456,
-        'created_at' => '2025-08-03'
-    ],
-    [
-        'id' => 3,
-        'title' => 'Windows 11 Performance Optimization',
-        'description' => 'Speed up your Windows 11 PC with these proven techniques.',
-        'featured_image' => 'assets/images/sample2.jpg',
-        'category' => 'Windows 11',
-        'views' => 12450,
-        'likes' => 678,
-        'created_at' => '2025-08-02'
-    ],
-    [
-        'id' => 4,
-        'title' => 'Install Windows 11 Without TPM (Works 100%)',
-        'description' => 'Bypass Microsoft\'s restrictions with this proven method.',
-        'featured_image' => 'assets/images/sample3.jpg',
-        'category' => 'Windows 11',
-        'views' => 9876,
-        'likes' => 543,
-        'created_at' => '2025-08-01'
-    ],
-    [
-        'id' => 5,
-        'title' => 'Windows 11 Security Features Explained',
-        'description' => 'Everything you need to know about Windows 11 security.',
-        'featured_image' => 'assets/images/sample4.jpg',
-        'category' => 'Windows 11',
-        'views' => 7234,
-        'likes' => 321,
-        'created_at' => '2025-07-31'
-    ],
-    [
-        'id' => 6,
-        'title' => 'Customize Windows 11 Like a Pro',
-        'description' => 'Advanced customization tips for Windows 11 power users.',
-        'featured_image' => 'assets/images/sample5.jpg',
-        'category' => 'Windows 11',
-        'views' => 11567,
-        'likes' => 789,
-        'created_at' => '2025-07-30'
-    ]
-];
+// Fetch real posts from database
+$posts = [];
 
-// Filter posts by category if specified
-if ($category) {
-    $posts = array_filter($posts, function($post) use ($category) {
-        return $post['category'] === $category;
-    });
+try {
+    if ($category) {
+        // Get posts for specific category
+        $stmt = $pdo->prepare("SELECT * FROM posts WHERE category = ? AND status = 'published' ORDER BY created_at DESC LIMIT 20");
+        $stmt->execute([$category]);
+        $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } else {
+        // Get all posts if no category specified
+        $stmt = $pdo->prepare("SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT 20");
+        $stmt->execute();
+        $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+} catch (PDOException $e) {
+    // If database error, show empty state with helpful message
+    $posts = [];
 }
 
 // Get category info
@@ -86,33 +34,33 @@ $category_info = [
     'Windows 11' => [
         'icon' => 'fas fa-desktop',
         'color' => '#00bcf2',
-        'description' => 'Discover the latest Windows 11 features and hidden tricks'
+        'description' => 'Discover the latest Windows 11 features and productivity tricks'
     ],
     'Tutorial' => [
         'icon' => 'fas fa-graduation-cap',
-        'color' => '#667eea',
-        'description' => 'Step-by-step tutorials to boost your tech skills'
+        'color' => '#2563eb',
+        'description' => 'Step-by-step tutorials to boost your technical skills'
     ],
     'Security' => [
         'icon' => 'fas fa-shield-alt',
-        'color' => '#ff6b6b',
+        'color' => '#dc2626',
         'description' => 'Protect your computer with cybersecurity best practices'
     ],
     'Tips & Tricks' => [
         'icon' => 'fas fa-lightbulb',
-        'color' => '#4ecdc4',
+        'color' => '#059669',
         'description' => 'Quick tips and productivity hacks to save you time'
     ],
     'Troubleshooting' => [
         'icon' => 'fas fa-wrench',
-        'color' => '#ffa502',
+        'color' => '#d97706',
         'description' => 'Fix common computer problems with our expert solutions'
     ]
 ];
 
 $current_category = $category_info[$category] ?? [
     'icon' => 'fas fa-folder',
-    'color' => '#667eea',
+    'color' => '#2563eb',
     'description' => 'Explore our collection of helpful tutorials'
 ];
 ?>
@@ -144,19 +92,30 @@ $current_category = $category_info[$category] ?? [
 <header>
     <div class="header-container">
         <h1><?php echo $site_name; ?></h1>
-        <button class="nav-toggle" onclick="toggleNav()">
+        <button class="nav-toggle" onclick="toggleNav()" aria-label="Toggle navigation">
             <i class="fas fa-bars"></i>
         </button>
         <nav id="mainNav">
-            <a href="index.php"><i class="fas fa-home"></i> Home</a>
+            <a href="index.php">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
             <a href="category.php?cat=Windows 10" <?php echo ($category === 'Windows 10') ? 'class="active"' : ''; ?>>
-                <i class="fab fa-windows"></i> Windows 10
+                <i class="fab fa-windows"></i>
+                <span>Windows 10</span>
             </a>
             <a href="category.php?cat=Windows 11" <?php echo ($category === 'Windows 11') ? 'class="active"' : ''; ?>>
-                <i class="fas fa-desktop"></i> Windows 11
+                <i class="fas fa-desktop"></i>
+                <span>Windows 11</span>
             </a>
-            <a href="about.php"><i class="fas fa-info-circle"></i> About</a>
-            <a href="contact.php"><i class="fas fa-envelope"></i> Contact</a>
+            <a href="about.php">
+                <i class="fas fa-info-circle"></i>
+                <span>About</span>
+            </a>
+            <a href="contact.php">
+                <i class="fas fa-envelope"></i>
+                <span>Contact</span>
+            </a>
         </nav>
     </div>
 </header>
@@ -164,58 +123,50 @@ $current_category = $category_info[$category] ?? [
 <div class="container">
     <!-- Category Header -->
     <div class="page-header">
-        <div style="text-align: center; margin: 60px auto;">
-            <div style="display: inline-block; width: 80px; height: 80px; border-radius: 50%; 
-                        background: linear-gradient(135deg, <?php echo $current_category['color']; ?>, #764ba2); 
-                        display: flex; align-items: center; justify-content: center; margin-bottom: 25px;
-                        box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
-                <i class="<?php echo $current_category['icon']; ?>" style="font-size: 2rem; color: white;"></i>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 1.5rem; margin-bottom: 2rem;">
+            <div style="width: 80px; height: 80px; border-radius: 50%; 
+                        background: <?php echo $current_category['color']; ?>; 
+                        display: flex; align-items: center; justify-content: center; 
+                        box-shadow: var(--shadow-lg);">
+                <i class="<?php echo $current_category['icon']; ?>" 
+                   style="font-size: 2rem; color: white;"></i>
             </div>
-            <h1 style="font-family: 'Poppins', sans-serif; font-size: 2.8rem; font-weight: 700; 
-                       margin-bottom: 15px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); color: white;">
-                <?php echo htmlspecialchars($category); ?> Tutorials
-            </h1>
-            <p style="font-size: 1.2rem; opacity: 0.9; max-width: 600px; margin: 0 auto; color: white;">
-                <?php echo htmlspecialchars($current_category['description']); ?>
-            </p>
-            <div style="margin-top: 25px; color: rgba(255,255,255,0.8); font-size: 0.95rem;">
-                <i class="fas fa-file-alt"></i> <?php echo count($posts); ?> tutorials available
-                <span style="margin: 0 15px;">•</span>
-                <i class="fas fa-users"></i> Join thousands learning <?php echo htmlspecialchars($category); ?>
+            <div style="text-align: center;">
+                <h1><?php echo htmlspecialchars($category); ?> Tutorials</h1>
+                <p><?php echo htmlspecialchars($current_category['description']); ?></p>
+                <div style="margin-top: 1rem; color: var(--gray-600); font-size: 0.875rem;">
+                    <i class="fas fa-file-alt"></i> <?php echo count($posts); ?> tutorials available
+                    <span style="margin: 0 1rem;">•</span>
+                    <i class="fas fa-users"></i> Join thousands learning <?php echo htmlspecialchars($category); ?>
+                </div>
             </div>
         </div>
-    </div>
-
-    <!-- Trending Banner for Category -->
-    <div class="trending-banner animate-fade-in">
-        <h3>🔥 Trending in <?php echo htmlspecialchars($category); ?></h3>
-        <p>The most popular <?php echo htmlspecialchars($category); ?> tutorials everyone's talking about!</p>
     </div>
 
     <!-- Posts Grid -->
     <?php if (!empty($posts)): ?>
         <div class="grid animate-fade-in">
             <?php foreach($posts as $post): ?>
-                <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $post['id']; ?>'">
+                <div class="card animate-fade-in" onclick="location.href='post.php?id=<?php echo $post['id']; ?>'" role="button" tabindex="0">
                     <div style="position: relative;">
                         <img src="<?php echo $post['featured_image']; ?>" alt="<?php echo htmlspecialchars($post['title']); ?>">
-                        <div style="position: absolute; top: 15px; left: 15px;">
-                            <span class="category-tag" style="background: linear-gradient(135deg, <?php echo $current_category['color']; ?>, #764ba2);">
+                        <div style="position: absolute; top: 1rem; left: 1rem;">
+                            <span class="category-tag" style="background: <?php echo $current_category['color']; ?>;">
                                 <?php echo $post['category']; ?>
                             </span>
                         </div>
                         <?php if ($post['views'] > 10000): ?>
-                        <div style="position: absolute; top: 15px; right: 15px; 
+                        <div style="position: absolute; top: 1rem; right: 1rem; 
                                     background: var(--success-color); color: white; 
-                                    padding: 5px 10px; border-radius: 15px; font-size: 0.8rem; font-weight: 600;">
-                            <i class="fas fa-fire"></i> HOT
+                                    padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500;">
+                            <i class="fas fa-fire"></i> Popular
                         </div>
                         <?php endif; ?>
                         
                         <!-- Reading Time Badge -->
-                        <div style="position: absolute; bottom: 15px; right: 15px; 
+                        <div style="position: absolute; bottom: 1rem; right: 1rem; 
                                     background: rgba(0,0,0,0.7); color: white; 
-                                    padding: 5px 10px; border-radius: 15px; font-size: 0.8rem;">
+                                    padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem;">
                             <i class="fas fa-clock"></i> 5 min read
                         </div>
                     </div>
@@ -243,44 +194,45 @@ $current_category = $category_info[$category] ?? [
         </div>
     <?php else: ?>
         <!-- No Posts Found -->
-        <div style="text-align: center; padding: 80px 20px; color: white;">
-            <div style="font-size: 4rem; margin-bottom: 20px; opacity: 0.5;">
+        <div style="text-align: center; padding: 4rem 2rem; background: white; border-radius: var(--border-radius-lg); box-shadow: var(--shadow);">
+            <div style="font-size: 4rem; margin-bottom: 2rem; color: var(--gray-400);">
                 <i class="fas fa-search"></i>
             </div>
-            <h2 style="font-family: 'Poppins', sans-serif; font-size: 1.8rem; margin-bottom: 15px;">
+            <h2 style="font-family: 'Poppins', sans-serif; font-size: 1.75rem; margin-bottom: 1rem; color: var(--gray-900);">
                 No tutorials found in this category
             </h2>
-            <p style="font-size: 1.1rem; opacity: 0.8; margin-bottom: 30px;">
+            <p style="font-size: 1.125rem; color: var(--gray-600); margin-bottom: 2rem;">
                 We're working on adding more <?php echo htmlspecialchars($category); ?> content. Check back soon!
             </p>
-            <a href="index.php" class="btn-primary" style="padding: 15px 30px; font-size: 1rem;">
+            <a href="index.php" class="btn-primary">
                 <i class="fas fa-arrow-left"></i> Browse All Tutorials
             </a>
         </div>
     <?php endif; ?>
 
     <!-- Related Categories -->
-    <div style="margin: 60px auto;">
-        <h2 class="section-title">🗂️ Explore More Categories</h2>
+    <?php if(count($category_info) > 1): ?>
+    <div style="margin: 4rem auto;">
+        <h2 class="section-title">Explore More Categories</h2>
+        <p class="section-subtitle">Discover other areas of expertise and expand your knowledge</p>
+        
         <div class="grid grid-featured">
             <?php foreach($category_info as $cat_name => $cat_data): ?>
                 <?php if ($cat_name !== $category): ?>
-                <div class="card animate-fade-in" onclick="location.href='category.php?cat=<?php echo urlencode($cat_name); ?>'">
-                    <div style="padding: 40px; text-align: center; 
-                                background: linear-gradient(135deg, <?php echo $cat_data['color']; ?>, #764ba2);">
-                        <i class="<?php echo $cat_data['icon']; ?>" 
-                           style="font-size: 3rem; color: white; margin-bottom: 20px; display: block;"></i>
-                        <h3 style="color: white; margin: 0; font-size: 1.3rem; font-weight: 600;">
+                <div class="card animate-fade-in" onclick="location.href='category.php?cat=<?php echo urlencode($cat_name); ?>'" role="button" tabindex="0">
+                    <div style="padding: 3rem 2rem; text-align: center; background: <?php echo $cat_data['color']; ?>; color: white;">
+                        <i class="<?php echo $cat_data['icon']; ?>" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <h3 style="color: white; margin: 0; font-size: 1.25rem; font-weight: 600;">
                             <?php echo $cat_name; ?>
                         </h3>
                     </div>
                     <div class="card-content">
-                        <p style="margin: 0; text-align: center;">
+                        <p style="margin: 0; text-align: center; color: var(--gray-600);">
                             <?php echo $cat_data['description']; ?>
                         </p>
-                        <div style="text-align: center; margin-top: 15px;">
-                            <span class="btn-primary" style="padding: 8px 20px; font-size: 0.9rem;">
-                                Explore →
+                        <div style="text-align: center; margin-top: 1rem;">
+                            <span class="btn-primary" style="padding: 0.5rem 1.5rem; font-size: 0.875rem;">
+                                Explore <i class="fas fa-arrow-right" style="margin-left: 0.5rem;"></i>
                             </span>
                         </div>
                     </div>
@@ -289,6 +241,7 @@ $current_category = $category_info[$category] ?? [
             <?php endforeach; ?>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Newsletter Signup -->
     <div class="newsletter-signup animate-fade-in">
@@ -302,15 +255,18 @@ $current_category = $category_info[$category] ?? [
                 Subscribe
             </button>
         </form>
+        <small style="color: var(--gray-500); margin-top: 1rem; display: block;">
+            Join 5,000+ subscribers learning <?php echo htmlspecialchars($category); ?>. No spam, unsubscribe anytime.
+        </small>
     </div>
 </div>
 
 <!-- Floating Action Buttons -->
 <div class="floating-actions">
-    <a href="#top" class="fab" title="Back to Top">
+    <a href="#top" class="fab" title="Back to Top" aria-label="Back to top">
         <i class="fas fa-arrow-up"></i>
     </a>
-    <a href="contact.php" class="fab" title="Contact Us">
+    <a href="contact.php" class="fab" title="Contact Us" aria-label="Contact us">
         <i class="fas fa-comment"></i>
     </a>
 </div>
@@ -318,31 +274,52 @@ $current_category = $category_info[$category] ?? [
 <footer>
     <div class="footer-content">
         <h3><?php echo $site_name; ?></h3>
-        <p>Your source for viral Windows tutorials and tech secrets</p>
+        <p>Professional Windows tutorials and tech guides for modern users</p>
         
         <div class="social-links">
-            <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-            <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
-            <a href="#" title="YouTube"><i class="fab fa-youtube"></i></a>
-            <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
-            <a href="#" title="TikTok"><i class="fab fa-tiktok"></i></a>
+            <a href="#" title="Facebook" aria-label="Follow us on Facebook">
+                <i class="fab fa-facebook-f"></i>
+            </a>
+            <a href="#" title="Twitter" aria-label="Follow us on Twitter">
+                <i class="fab fa-twitter"></i>
+            </a>
+            <a href="#" title="YouTube" aria-label="Subscribe to our YouTube channel">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="#" title="LinkedIn" aria-label="Connect on LinkedIn">
+                <i class="fab fa-linkedin-in"></i>
+            </a>
+            <a href="#" title="Instagram" aria-label="Follow us on Instagram">
+                <i class="fab fa-instagram"></i>
+            </a>
         </div>
         
-        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--gray-700); color: var(--gray-400);">
             <p>&copy; <?php echo date('Y'); ?> <?php echo $site_name; ?>. All Rights Reserved.</p>
-            <p style="margin-top: 10px; font-size: 0.9rem; opacity: 0.7;">
-                Made with ❤️ for Windows enthusiasts worldwide
+            <p style="margin-top: 0.5rem; font-size: 0.875rem;">
+                <a href="privacy.php" style="color: var(--gray-400); text-decoration: none;">Privacy Policy</a> • 
+                <a href="terms.php" style="color: var(--gray-400); text-decoration: none;">Terms of Service</a>
             </p>
         </div>
     </div>
 </footer>
 
 <script>
-// Enhanced JavaScript for category pages
+// Clean JavaScript for category pages
 function toggleNav() {
     const nav = document.getElementById('mainNav');
     nav.classList.toggle('active');
 }
+
+// Close mobile nav when clicking outside
+document.addEventListener('click', (e) => {
+    const nav = document.getElementById('mainNav');
+    const toggle = document.querySelector('.nav-toggle');
+    
+    if (nav.classList.contains('active') && !nav.contains(e.target) && !toggle.contains(e.target)) {
+        nav.classList.remove('active');
+    }
+});
 
 // Smooth scrolling for anchor links
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -358,11 +335,13 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// Add loading states to cards
-document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('click', function() {
-        this.style.opacity = '0.7';
-        this.style.transform = 'scale(0.98)';
+// Keyboard navigation for cards
+document.querySelectorAll('.card[role="button"]').forEach(card => {
+    card.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.click();
+        }
     });
 });
 
@@ -380,13 +359,13 @@ const observer = new IntersectionObserver((entries) => {
     });
 }, observerOptions);
 
-// Observe all cards for animation
-document.querySelectorAll('.card').forEach(card => {
-    observer.observe(card);
-});
-
-// Initialize animations when page loads
+// Initialize animations
 document.addEventListener('DOMContentLoaded', () => {
+    // Observe all cards for animation
+    document.querySelectorAll('.card, .newsletter-signup').forEach(el => {
+        observer.observe(el);
+    });
+    
     // Add stagger animation to cards
     const cards = document.querySelectorAll('.card');
     cards.forEach((card, index) => {
@@ -394,59 +373,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Close mobile nav when clicking outside
-document.addEventListener('click', (e) => {
-    const nav = document.getElementById('mainNav');
-    const toggle = document.querySelector('.nav-toggle');
+// Newsletter form enhancement
+document.querySelector('.newsletter-form')?.addEventListener('submit', function(e) {
+    const button = this.querySelector('button');
+    const originalText = button.innerHTML;
     
-    if (nav.classList.contains('active') && !nav.contains(e.target) && !toggle.contains(e.target)) {
-        nav.classList.remove('active');
-    }
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Subscribing...';
+    button.disabled = true;
+    
+    // Re-enable after response (in real implementation, this would be handled by the response)
+    setTimeout(() => {
+        button.innerHTML = originalText;
+        button.disabled = false;
+    }, 2000);
 });
-
-// Filter and search functionality (future enhancement)
-function filterPosts(difficulty) {
-    console.log('Filter by difficulty:', difficulty);
-    // Implementation for filtering posts
-}
-
-function sortPosts(sortBy) {
-    console.log('Sort by:', sortBy);
-    // Implementation for sorting posts
-}
 </script>
-
-<style>
-/* Category-specific active navigation styling */
-nav a.active {
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
-    color: white !important;
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(255, 71, 87, 0.3);
-}
-
-/* Enhanced card hover effects for category pages */
-.card {
-    position: relative;
-    overflow: hidden;
-}
-
-.card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-    transition: left 0.6s;
-    z-index: 3;
-}
-
-.card:hover::before {
-    left: 100%;
-}
-</style>
 
 </body>
 </html>

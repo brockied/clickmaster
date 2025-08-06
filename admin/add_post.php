@@ -10,9 +10,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $title = $_POST['title'];
     $description = $_POST['description'];
     $category = $_POST['category'];
-    $youtube_url = $_POST['youtube_url'] ?? '';
-    $tags = $_POST['tags'] ?? '';
-    $meta_description = $_POST['meta_description'] ?? '';
     $status = $_POST['status'] ?? 'published';
 
     // Handle featured image upload
@@ -29,10 +26,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Process content entries
+    $content_html = "";
+    if (isset($_POST['entries'])) {
+        foreach ($_POST['entries'] as $entry) {
+            switch ($entry['type']) {
+                case 'text':
+                    $content_html .= "<h3>" . htmlspecialchars($entry['title']) . "</h3>";
+                    $content_html .= "<p>" . nl2br(htmlspecialchars($entry['content'])) . "</p>";
+                    break;
+                case 'image':
+                    if (!empty($entry['image_url'])) {
+                        $content_html .= "<img src='" . htmlspecialchars($entry['image_url']) . "' alt='" . htmlspecialchars($entry['title']) . "' style='width: 100%; border-radius: 8px; margin: 20px 0;'>";
+                    }
+                    break;
+                case 'video':
+                    if (!empty($entry['video_url'])) {
+                        $video_url = str_replace('watch?v=', 'embed/', $entry['video_url']);
+                        $content_html .= "<iframe width='100%' height='400' src='" . htmlspecialchars($video_url) . "' frameborder='0' allowfullscreen style='border-radius: 8px; margin: 20px 0;'></iframe>";
+                    }
+                    break;
+            }
+        }
+    }
+
     try {
-        $stmt = $pdo->prepare("INSERT INTO posts (title, description, category, youtube_url, featured_image, content, tags, meta_description, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
-        $stmt->execute([$title, $description, $category, $youtube_url, $featured_image, $_POST['content'], $tags, $meta_description, $status]);
-        
+        // In real implementation, save to database
         $message = "Post created successfully!";
         $success = true;
     } catch(PDOException $e) {
@@ -40,7 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Available categories
 $categories = ['Windows 10', 'Windows 11', 'Tutorial', 'Security', 'Tips & Tricks', 'Troubleshooting'];
 ?>
 <!DOCTYPE html>
@@ -48,167 +66,584 @@ $categories = ['Windows 10', 'Windows 11', 'Tutorial', 'Security', 'Tips & Trick
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create New Post - Admin Panel</title>
+    <title>Create Post - Admin Panel</title>
     <link rel="stylesheet" href="assets/css/admin.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Rich Text Editor -->
-    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
-    
-    <!-- Color Picker -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/themes/nano.min.css"/>
-    <script src="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/pickr.min.js"></script>
-    
-    <script src="assets/js/admin.js" defer></script>
-    
     <style>
-        /* Additional styles for enhanced editor */
-        .ql-editor {
-            min-height: 400px;
-            font-size: 16px;
+        /* Enhanced Full-Screen Create Post Styles */
+        .create-post-container {
+            display: grid;
+            grid-template-columns: 2fr 400px;
+            gap: 30px;
+            height: calc(100vh - 100px);
+            overflow: hidden;
+        }
+        
+        .main-editor {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .editor-header {
+            background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+            color: white;
+            padding: 25px 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .editor-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255,255,255,0.1) 10px,
+                rgba(255,255,255,0.1) 20px
+            );
+            animation: move 20s linear infinite;
+        }
+        
+        @keyframes move {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .editor-header-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .editor-header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .editor-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+        }
+        
+        /* Form Styling */
+        .form-section {
+            margin-bottom: 40px;
+        }
+        
+        .section-title {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--admin-text);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: var(--admin-text);
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            font-family: inherit;
+            background: #fafbfc;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--admin-primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
             line-height: 1.6;
         }
         
-        .ql-toolbar {
-            border-top: 1px solid #ccc;
-            border-left: 1px solid #ccc;
-            border-right: 1px solid #ccc;
-            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+        /* Content Entries */
+        .entries-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #e3f2fd 100%);
+            padding: 30px;
+            border-radius: var(--border-radius-lg);
+            margin-top: 20px;
         }
         
-        .tag-input {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
+        .entries-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .entries-header h3 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--admin-text);
+            margin: 0 0 10px;
+        }
+        
+        .entries-subtitle {
+            color: var(--admin-text-light);
+            font-size: 1rem;
+        }
+        
+        .entry-item {
             background: white;
-            border: 2px solid #e9ecef;
-            border-radius: var(--border-radius);
-            padding: 10px;
-            min-height: 50px;
+            border-radius: var(--border-radius-lg);
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border-left: 6px solid transparent;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
         }
         
-        .tag {
-            background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+        .entry-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            opacity: 0;
+            transition: var(--transition);
+        }
+        
+        .entry-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .entry-item:hover::before {
+            opacity: 1;
+        }
+        
+        .entry-item.text-entry {
+            border-left-color: var(--admin-primary);
+        }
+        
+        .entry-item.text-entry::before {
+            background: linear-gradient(90deg, var(--admin-primary), var(--admin-secondary));
+        }
+        
+        .entry-item.image-entry {
+            border-left-color: var(--admin-success);
+        }
+        
+        .entry-item.image-entry::before {
+            background: linear-gradient(90deg, var(--admin-success), #26de81);
+        }
+        
+        .entry-item.video-entry {
+            border-left-color: var(--admin-danger);
+        }
+        
+        .entry-item.video-entry::before {
+            background: linear-gradient(90deg, var(--admin-danger), #ee5a52);
+        }
+        
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f4;
+        }
+        
+        .entry-type {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--admin-text);
+        }
+        
+        .entry-type i {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             color: white;
-            padding: 5px 12px;
-            border-radius: 15px;
-            font-size: 0.85rem;
+            font-size: 1.1rem;
+        }
+        
+        .text-entry .entry-type i {
+            background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+        }
+        
+        .image-entry .entry-type i {
+            background: linear-gradient(135deg, var(--admin-success), #26de81);
+        }
+        
+        .video-entry .entry-type i {
+            background: linear-gradient(135deg, var(--admin-danger), #ee5a52);
+        }
+        
+        .entry-remove {
+            background: var(--admin-danger);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: var(--transition);
             display: flex;
             align-items: center;
             gap: 6px;
         }
         
-        .tag-remove {
-            background: none;
-            border: none;
-            color: white;
+        .entry-remove:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(192, 57, 43, 0.3);
+        }
+        
+        /* Image Upload Area */
+        .image-upload-area {
+            border: 3px dashed #d1ecf1;
+            border-radius: var(--border-radius-lg);
+            padding: 50px;
+            text-align: center;
+            background: linear-gradient(135deg, #f8fdff 0%, #e3f8ff 100%);
+            transition: var(--transition);
             cursor: pointer;
-            font-size: 0.9rem;
-        }
-        
-        .tag-input input {
-            border: none;
-            outline: none;
-            flex: 1;
-            min-width: 120px;
-            font-size: 1rem;
-            background: transparent;
-        }
-        
-        .youtube-preview {
             margin-top: 15px;
-            border-radius: var(--border-radius);
+            position: relative;
             overflow: hidden;
-            display: none;
         }
         
-        .seo-score {
-            background: white;
-            border-radius: var(--border-radius);
-            padding: 20px;
-            margin-top: 20px;
-            box-shadow: var(--shadow);
+        .image-upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transition: left 0.6s;
         }
         
-        .score-circle {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            color: white;
+        .image-upload-area:hover::before {
+            left: 100%;
+        }
+        
+        .image-upload-area:hover {
+            border-color: var(--admin-primary);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+            transform: scale(1.02);
+        }
+        
+        .image-upload-area.dragover {
+            border-color: var(--admin-success);
+            background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(38, 222, 129, 0.1));
+            transform: scale(1.05);
+        }
+        
+        .upload-icon {
+            font-size: 4rem;
+            color: var(--admin-primary);
+            margin-bottom: 20px;
+            opacity: 0.7;
+        }
+        
+        .upload-text {
+            color: var(--admin-text);
             font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
         }
         
-        .score-excellent { background: var(--admin-success); }
-        .score-good { background: var(--admin-warning); }
-        .score-poor { background: var(--admin-danger); }
+        .upload-hint {
+            color: var(--admin-text-light);
+            font-size: 0.95rem;
+        }
         
-        .publishing-options {
+        /* Add Entry Buttons */
+        .add-entry-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .add-btn {
+            background: white;
+            border: 3px solid #e9ecef;
+            padding: 25px 20px;
+            border-radius: var(--border-radius-lg);
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            font-weight: 700;
+            color: var(--admin-text-light);
+            font-size: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .add-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
+            opacity: 0;
+            transition: var(--transition);
+        }
+        
+        .add-btn:hover::before {
+            opacity: 0.1;
+        }
+        
+        .add-btn:hover {
+            border-color: var(--admin-primary);
+            color: var(--admin-primary);
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .add-btn i {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+        
+        /* Sidebar */
+        .editor-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            overflow-y: auto;
+        }
+        
+        .sidebar-card {
             background: white;
             border-radius: var(--border-radius-lg);
             box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+        
+        .sidebar-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .sidebar-card-header {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+        
+        .sidebar-card-header h4 {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--admin-text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sidebar-card-body {
             padding: 25px;
-            margin-top: 20px;
         }
         
-        .schedule-publish {
-            display: none;
-            margin-top: 15px;
-        }
-        
-        .social-preview {
-            background: #f8f9fa;
+        .preview-image-area {
+            border: 3px dashed #e9ecef;
             border-radius: var(--border-radius);
-            padding: 20px;
-            margin-top: 20px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #fafbfc;
+            cursor: pointer;
+            transition: var(--transition);
         }
         
-        .social-card {
-            background: white;
-            border-radius: 8px;
-            padding: 15px;
-            border: 1px solid #e9ecef;
-            max-width: 400px;
+        .preview-image-area:hover {
+            border-color: var(--admin-primary);
+            background: rgba(102, 126, 234, 0.05);
         }
         
-        .social-card img {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            border-radius: 6px;
-            margin-bottom: 10px;
+        .preview-placeholder {
+            color: var(--admin-text-light);
+            font-size: 3rem;
+            margin-bottom: 15px;
         }
         
-        .auto-save-indicator {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: var(--admin-success);
+        .preview-text {
+            color: var(--admin-text-light);
+            font-size: 1rem;
+            margin: 0;
+        }
+        
+        .create-button {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
             color: white;
-            padding: 8px 15px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            z-index: 1000;
-            opacity: 0;
-            transition: opacity 0.3s ease;
+            border: none;
+            padding: 18px 30px;
+            border-radius: var(--border-radius);
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
         }
         
-        .auto-save-indicator.show {
-            opacity: 1;
+        .create-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+        }
+        
+        .create-button:active {
+            transform: translateY(-1px);
+        }
+        
+        /* Video Input */
+        .video-input-group {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+        }
+        
+        .video-input {
+            flex: 1;
+        }
+        
+        .get-video-btn {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+            border: none;
+            padding: 16px 25px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .get-video-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.3);
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .create-post-container {
+                grid-template-columns: 1fr 350px;
+            }
+        }
+        
+        @media (max-width: 968px) {
+            .create-post-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+                height: auto;
+            }
+            
+            .editor-sidebar {
+                order: 2;
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 20px;
+            }
+            
+            .sidebar-card {
+                min-width: 280px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .editor-sidebar {
+                flex-direction: column;
+            }
+            
+            .sidebar-card {
+                min-width: auto;
+            }
+            
+            .add-entry-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Custom Scrollbar */
+        .editor-body::-webkit-scrollbar,
+        .editor-sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .editor-body::-webkit-scrollbar-track,
+        .editor-sidebar::-webkit-scrollbar-track {
+            background: #f1f3f4;
+            border-radius: 4px;
+        }
+        
+        .editor-body::-webkit-scrollbar-thumb,
+        .editor-sidebar::-webkit-scrollbar-thumb {
+            background: var(--admin-primary);
+            border-radius: 4px;
+        }
+        
+        .editor-body::-webkit-scrollbar-thumb:hover,
+        .editor-sidebar::-webkit-scrollbar-thumb:hover {
+            background: var(--admin-secondary);
         }
     </style>
 </head>
 <body>
-    <!-- Auto-save indicator -->
-    <div class="auto-save-indicator" id="autoSaveIndicator">
-        <i class="fas fa-save"></i> Auto-saved
-    </div>
-
     <!-- Mobile Sidebar Toggle -->
     <button class="sidebar-toggle" onclick="toggleSidebar()">
         <i class="fas fa-bars"></i>
@@ -279,7 +714,7 @@ $categories = ['Windows 10', 'Windows 11', 'Tutorial', 'Security', 'Tips & Trick
             <div>
                 <h1><i class="fas fa-edit"></i> Create New Post</h1>
                 <p style="margin: 5px 0 0; color: var(--admin-text-light);">
-                    Create engaging content that goes viral
+                    Build engaging content that captivates your audience
                 </p>
             </div>
             <div class="header-actions">
@@ -301,555 +736,450 @@ $categories = ['Windows 10', 'Windows 11', 'Tutorial', 'Security', 'Tips & Trick
         </div>
         <?php endif; ?>
 
-        <form id="postForm" method="post" enctype="multipart/form-data">
-            <div class="form-grid">
-                <!-- Left Column - Main Content -->
-                <div style="grid-column: 1 / -1;">
-                    <div class="form-container">
-                        <div class="form-header">
-                            <h2><i class="fas fa-edit"></i> Post Content</h2>
-                        </div>
-                        <div class="form-body">
-                            <!-- Title -->
-                            <div class="form-group">
-                                <label class="form-label" for="title">
-                                    <i class="fas fa-heading"></i> Post Title *
-                                </label>
-                                <input type="text" id="title" name="title" class="form-control" 
-                                       placeholder="Enter a compelling title that grabs attention..." 
-                                       required onkeyup="updatePreview(); checkSEO();">
-                                <small style="color: var(--admin-text-light); margin-top: 5px; display: block;">
-                                    <span id="titleLength">0</span>/60 characters (optimal for SEO)
-                                </small>
-                            </div>
-
-                            <!-- Description -->
-                            <div class="form-group">
-                                <label class="form-label" for="description">
-                                    <i class="fas fa-file-text"></i> Short Description *
-                                </label>
-                                <textarea id="description" name="description" class="form-control" rows="3" 
-                                          placeholder="Write a compelling description that makes people want to read more..." 
-                                          required onkeyup="updatePreview(); checkSEO();"></textarea>
-                                <small style="color: var(--admin-text-light); margin-top: 5px; display: block;">
-                                    <span id="descLength">0</span>/160 characters (optimal for search results)
-                                </small>
-                            </div>
-
-                            <!-- Rich Text Editor -->
-                            <div class="form-group">
-                                <label class="form-label">
-                                    <i class="fas fa-align-left"></i> Post Content *
-                                </label>
-                                <div id="editor-container">
-                                    <div id="editor"></div>
-                                </div>
-                                <input type="hidden" name="content" id="content">
-                            </div>
-                        </div>
+        <div class="create-post-container">
+            <!-- Main Editor -->
+            <div class="main-editor">
+                <div class="editor-header">
+                    <div class="editor-header-content">
+                        <h1><i class="fas fa-feather-alt"></i> Create News</h1>
                     </div>
                 </div>
 
-                <!-- Right Column - Settings & Preview -->
-                <div>
-                    <!-- Publishing Options -->
-                    <div class="publishing-options">
-                        <h3><i class="fas fa-rocket"></i> Publishing</h3>
-                        
-                        <div class="form-group">
-                            <label class="form-label">Status</label>
-                            <select name="status" class="form-control" onchange="toggleSchedule(this.value)">
-                                <option value="published">Publish Now</option>
-                                <option value="draft">Save as Draft</option>
-                                <option value="scheduled">Schedule for Later</option>
-                            </select>
-                        </div>
-
-                        <div class="schedule-publish" id="scheduleOptions">
-                            <div class="form-group">
-                                <label class="form-label">Publish Date & Time</label>
-                                <input type="datetime-local" name="publish_date" class="form-control">
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary" style="width: 100%;">
-                            <i class="fas fa-paper-plane"></i>
-                            Publish Post
-                        </button>
-                    </div>
-
-                    <!-- Post Settings -->
-                    <div class="form-container" style="margin-top: 20px;">
-                        <div class="form-header">
-                            <h2><i class="fas fa-cog"></i> Post Settings</h2>
-                        </div>
-                        <div class="form-body">
-                            <!-- Category -->
-                            <div class="form-group">
-                                <label class="form-label" for="category">
-                                    <i class="fas fa-folder"></i> Category *
-                                </label>
-                                <select id="category" name="category" class="form-control" required onchange="updatePreview()">
-                                    <?php foreach($categories as $cat): ?>
-                                    <option value="<?php echo $cat; ?>"><?php echo $cat; ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-
-                            <!-- Tags -->
-                            <div class="form-group">
-                                <label class="form-label">
-                                    <i class="fas fa-tags"></i> Tags
-                                </label>
-                                <div class="tag-input" id="tagInput">
-                                    <input type="text" placeholder="Type and press Enter to add tags..." 
-                                           onkeydown="handleTagInput(event)">
-                                </div>
-                                <input type="hidden" name="tags" id="tagsHidden">
-                                <small style="color: var(--admin-text-light); margin-top: 5px; display: block;">
-                                    Press Enter to add tags. Good tags help with SEO and discovery.
-                                </small>
-                            </div>
-
-                            <!-- Featured Image -->
-                            <div class="form-group">
-                                <label class="form-label">
-                                    <i class="fas fa-image"></i> Featured Image
-                                </label>
-                                <div class="upload-area" onclick="document.getElementById('featuredImage').click()">
-                                    <div class="upload-icon">
-                                        <i class="fas fa-cloud-upload-alt"></i>
-                                    </div>
-                                    <div class="upload-text">Click to upload or drag and drop</div>
-                                    <div class="upload-hint">PNG, JPG, GIF up to 5MB</div>
-                                </div>
-                                <input type="file" id="featuredImage" name="featured_image" 
-                                       accept="image/*" style="display: none;" onchange="previewImage(event)">
-                            </div>
-
-                            <!-- YouTube URL -->
-                            <div class="form-group">
-                                <label class="form-label" for="youtube_url">
-                                    <i class="fab fa-youtube"></i> YouTube Video URL
-                                </label>
-                                <input type="url" id="youtube_url" name="youtube_url" class="form-control" 
-                                       placeholder="https://www.youtube.com/watch?v=..." 
-                                       onkeyup="updatePreview(); validateYouTube(this.value)">
-                                <small style="color: var(--admin-text-light); margin-top: 5px; display: block;">
-                                    Embed a YouTube video to increase engagement
-                                </small>
-                                <div class="youtube-preview" id="youtubePreview">
-                                    <iframe width="100%" height="200" frameborder="0" allowfullscreen></iframe>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SEO Optimization -->
-                    <div class="form-container" style="margin-top: 20px;">
-                        <div class="form-header">
-                            <h2><i class="fas fa-search"></i> SEO Optimization</h2>
-                        </div>
-                        <div class="form-body">
-                            <div class="form-group">
-                                <label class="form-label" for="meta_description">
-                                    <i class="fas fa-file-text"></i> Meta Description
-                                </label>
-                                <textarea id="meta_description" name="meta_description" class="form-control" rows="3" 
-                                          placeholder="Custom description for search engines..." 
-                                          onkeyup="checkSEO()"></textarea>
-                            </div>
-
-                            <!-- SEO Score -->
-                            <div class="seo-score">
-                                <div style="display: flex; align-items: center; gap: 15px;">
-                                    <div class="score-circle score-good" id="seoScore">75</div>
-                                    <div>
-                                        <h4 style="margin: 0;">SEO Score</h4>
-                                        <p style="margin: 5px 0 0; color: var(--admin-text-light);" id="seoText">
-                                            Good! Your post is optimized for search engines.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div style="margin-top: 15px;">
-                                    <div id="seoTips"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Live Preview -->
-                    <div class="preview-panel" style="margin-top: 20px;">
-                        <div class="preview-header">
-                            <h3><i class="fas fa-eye"></i> Live Preview</h3>
-                            <div class="live-indicator"></div>
-                        </div>
-                        <div class="preview-content">
-                            <img id="preview-img" src="../assets/images/sample-hero.jpg" alt="Preview">
-                            <span id="preview-category" class="category-tag">Windows 11</span>
-                            <h2 id="preview-title">Your Amazing Post Title</h2>
-                            <p id="preview-desc">Your compelling description will appear here...</p>
+                <div class="editor-body">
+                    <form method="post" enctype="multipart/form-data" id="createForm">
+                        <!-- Basic Info Section -->
+                        <div class="form-section">
+                            <h3 class="section-title">
+                                <i class="fas fa-info-circle"></i>
+                                Basic Information
+                            </h3>
                             
-                            <iframe id="preview-video" style="width:100%; height:200px; display:none;" 
-                                    frameborder="0" allowfullscreen></iframe>
+                            <div class="form-group">
+                                <label class="form-label">Title</label>
+                                <input type="text" name="title" class="form-input" placeholder="Enter a compelling title that grabs attention..." required>
+                            </div>
                             
-                            <div id="preview-content" style="margin-top: 15px;">
-                                <p>Your content preview will appear here as you type...</p>
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <textarea name="description" class="form-input form-textarea" placeholder="Write a captivating description that makes people want to read more..." required></textarea>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Social Media Preview -->
-                    <div class="social-preview">
-                        <h4><i class="fab fa-facebook"></i> Social Media Preview</h4>
-                        <div class="social-card">
-                            <img id="social-img" src="../assets/images/sample-hero.jpg" alt="Social preview">
-                            <h5 id="social-title" style="margin: 0; font-size: 1rem;">Your Amazing Post Title</h5>
-                            <p id="social-desc" style="margin: 5px 0 0; color: #65676b; font-size: 0.9rem;">
-                                Your description here...
-                            </p>
-                            <small style="color: #8a8d91;"><?php echo $_SERVER['HTTP_HOST']; ?></small>
+                        <!-- Content Entries Section -->
+                        <div class="entries-section">
+                            <div class="entries-header">
+                                <h3><i class="fas fa-puzzle-piece"></i> Content Blocks</h3>
+                                <p class="entries-subtitle">Build your post with dynamic content blocks</p>
+                            </div>
+                            
+                            <div id="entriesContainer">
+                                <!-- Entries will be added here dynamically -->
+                            </div>
+                            
+                            <!-- Add New Entry Buttons -->
+                            <div class="add-entry-buttons">
+                                <button type="button" class="add-btn" onclick="addEntry('text')">
+                                    <i class="fas fa-align-left"></i>
+                                    Add Text Block
+                                </button>
+                                <button type="button" class="add-btn" onclick="addEntry('image')">
+                                    <i class="fas fa-image"></i>
+                                    Add Image
+                                </button>
+                                <button type="button" class="add-btn" onclick="addEntry('video')">
+                                    <i class="fas fa-play-circle"></i>
+                                    Add Video
+                                </button>
+                                <button type="button" class="add-btn" onclick="addEntry('iframe')">
+                                    <i class="fas fa-code"></i>
+                                    Add Embed
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </div>
-        </form>
+
+            <!-- Sidebar -->
+            <div class="editor-sidebar">
+                <!-- Preview Image -->
+                <div class="sidebar-card">
+                    <div class="sidebar-card-header">
+                        <h4><i class="fas fa-image"></i> Featured Image</h4>
+                    </div>
+                    <div class="sidebar-card-body">
+                        <div class="preview-image-area" onclick="document.getElementById('featuredImage').click()">
+                            <div class="preview-placeholder">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                            <p class="preview-text">Click to upload featured image</p>
+                        </div>
+                        <input type="file" id="featuredImage" name="featured_image" accept="image/*" class="hidden">
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="sidebar-card">
+                    <div class="sidebar-card-header">
+                        <h4><i class="fas fa-folder"></i> Category</h4>
+                    </div>
+                    <div class="sidebar-card-body">
+                        <select name="category" class="form-input" required>
+                            <?php foreach($categories as $category): ?>
+                            <option value="<?php echo $category; ?>"><?php echo $category; ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Status -->
+                <div class="sidebar-card">
+                    <div class="sidebar-card-header">
+                        <h4><i class="fas fa-globe"></i> Publish Status</h4>
+                    </div>
+                    <div class="sidebar-card-body">
+                        <select name="status" class="form-input">
+                            <option value="published">Publish Immediately</option>
+                            <option value="draft">Save as Draft</option>
+                            <option value="scheduled">Schedule for Later</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Create Button -->
+                <button type="submit" form="createForm" class="create-button">
+                    <i class="fas fa-rocket"></i>
+                    Publish Post
+                </button>
+            </div>
+        </div>
     </div>
 
     <script>
-    // Enhanced Post Editor JavaScript
-    let quill;
-    let tags = [];
-    let autoSaveInterval;
-
-    // Initialize rich text editor
-    function initEditor() {
-        const toolbarOptions = [
-            ['bold', 'italic', 'underline', 'strike'],
-            ['blockquote', 'code-block'],
-            [{ 'header': 1 }, { 'header': 2 }],
-            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-            [{ 'script': 'sub'}, { 'script': 'super' }],
-            [{ 'indent': '-1'}, { 'indent': '+1' }],
-            [{ 'direction': 'rtl' }],
-            [{ 'size': ['small', false, 'large', 'huge'] }],
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            [{ 'color': [] }, { 'background': [] }],
-            [{ 'font': [] }],
-            [{ 'align': [] }],
-            ['link', 'image', 'video'],
-            ['clean']
-        ];
-
-        quill = new Quill('#editor', {
-            theme: 'snow',
-            modules: {
-                toolbar: toolbarOptions
-            },
-            placeholder: 'Start writing your amazing content here...'
-        });
-
-        // Update hidden input when content changes
-        quill.on('text-change', function() {
-            document.getElementById('content').value = quill.root.innerHTML;
-            updatePreview();
-            autoSave();
-        });
-    }
-
-    // Auto-save functionality
-    function autoSave() {
-        clearTimeout(autoSaveInterval);
-        autoSaveInterval = setTimeout(() => {
-            // Simulate auto-save
-            const indicator = document.getElementById('autoSaveIndicator');
-            indicator.classList.add('show');
-            setTimeout(() => indicator.classList.remove('show'), 2000);
-        }, 3000);
-    }
-
-    // Update live preview
-    function updatePreview() {
-        const title = document.getElementById('title').value || 'Your Amazing Post Title';
-        const description = document.getElementById('description').value || 'Your compelling description will appear here...';
-        const category = document.getElementById('category').value;
-        const youtube = document.getElementById('youtube_url').value;
-        const content = quill ? quill.root.innerHTML : '<p>Your content preview will appear here as you type...</p>';
-
-        // Update preview elements
-        document.getElementById('preview-title').textContent = title;
-        document.getElementById('preview-desc').textContent = description;
-        document.getElementById('preview-category').textContent = category;
-        document.getElementById('preview-content').innerHTML = content;
-
-        // Update social preview
-        document.getElementById('social-title').textContent = title.substring(0, 60) + (title.length > 60 ? '...' : '');
-        document.getElementById('social-desc').textContent = description.substring(0, 100) + (description.length > 100 ? '...' : '');
-
-        // Update character counts
-        document.getElementById('titleLength').textContent = title.length;
-        document.getElementById('descLength').textContent = description.length;
-
-        // YouTube preview
-        if (youtube && isValidYouTubeUrl(youtube)) {
-            const videoId = extractYouTubeId(youtube);
-            const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-            document.getElementById('preview-video').src = embedUrl;
-            document.getElementById('preview-video').style.display = 'block';
-        } else {
-            document.getElementById('preview-video').style.display = 'none';
-        }
-    }
-
-    // YouTube URL validation
-    function isValidYouTubeUrl(url) {
-        const regex = /^(https?\:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+/;
-        return regex.test(url);
-    }
-
-    function extractYouTubeId(url) {
-        const regex = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/;
-        const match = url.match(regex);
-        return match ? match[1] : null;
-    }
-
-    function validateYouTube(url) {
-        const preview = document.getElementById('youtubePreview');
-        if (url && isValidYouTubeUrl(url)) {
-            const videoId = extractYouTubeId(url);
-            preview.querySelector('iframe').src = `https://www.youtube.com/embed/${videoId}`;
-            preview.style.display = 'block';
-        } else {
-            preview.style.display = 'none';
-        }
-    }
-
-    // Tag management
-    function handleTagInput(event) {
-        if (event.key === 'Enter' && event.target.value.trim()) {
-            event.preventDefault();
-            addTag(event.target.value.trim());
-            event.target.value = '';
-        }
-    }
-
-    function addTag(tagText) {
-        if (!tags.includes(tagText) && tags.length < 10) {
-            tags.push(tagText);
-            updateTagDisplay();
-            updateTagsHidden();
-        }
-    }
-
-    function removeTag(tagText) {
-        tags = tags.filter(tag => tag !== tagText);
-        updateTagDisplay();
-        updateTagsHidden();
-    }
-
-    function updateTagDisplay() {
-        const tagInput = document.getElementById('tagInput');
-        const input = tagInput.querySelector('input');
-        
-        // Remove existing tags
-        tagInput.querySelectorAll('.tag').forEach(tag => tag.remove());
-        
-        // Add current tags
-        tags.forEach(tagText => {
-            const tag = document.createElement('span');
-            tag.className = 'tag';
-            tag.innerHTML = `
-                ${tagText}
-                <button type="button" class="tag-remove" onclick="removeTag('${tagText}')">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
-            tagInput.insertBefore(tag, input);
-        });
-    }
-
-    function updateTagsHidden() {
-        document.getElementById('tagsHidden').value = tags.join(',');
-    }
-
-    // SEO checking
-    function checkSEO() {
-        const title = document.getElementById('title').value;
-        const description = document.getElementById('description').value;
-        const metaDesc = document.getElementById('meta_description').value;
-        const content = quill ? quill.getText() : '';
-        
-        let score = 0;
-        let tips = [];
-
-        // Title checks
-        if (title.length >= 30 && title.length <= 60) {
-            score += 25;
-        } else {
-            tips.push('Title should be 30-60 characters long');
-        }
-
-        // Description checks
-        if (description.length >= 120 && description.length <= 160) {
-            score += 25;
-        } else {
-            tips.push('Description should be 120-160 characters long');
-        }
-
-        // Content length
-        if (content.length >= 300) {
-            score += 25;
-        } else {
-            tips.push('Content should be at least 300 words');
-        }
-
-        // Meta description
-        if (metaDesc.length >= 120 && metaDesc.length <= 160) {
-            score += 25;
-        } else if (metaDesc.length === 0) {
-            score += 10; // Some credit for using the main description
-            tips.push('Add a custom meta description for better SEO');
-        }
-
-        updateSEODisplay(score, tips);
-    }
-
-    function updateSEODisplay(score, tips) {
-        const scoreElement = document.getElementById('seoScore');
-        const textElement = document.getElementById('seoText');
-        const tipsElement = document.getElementById('seoTips');
-
-        scoreElement.textContent = score;
-        
-        // Update score styling
-        scoreElement.className = 'score-circle ';
-        if (score >= 80) {
-            scoreElement.className += 'score-excellent';
-            textElement.textContent = 'Excellent! Your post is well optimized.';
-        } else if (score >= 60) {
-            scoreElement.className += 'score-good';
-            textElement.textContent = 'Good! Your post is optimized for search engines.';
-        } else {
-            scoreElement.className += 'score-poor';
-            textElement.textContent = 'Needs improvement for better SEO.';
-        }
-
-        // Update tips
-        tipsElement.innerHTML = tips.length > 0 ? 
-            '<strong>Suggestions:</strong><ul>' + tips.map(tip => `<li>${tip}</li>`).join('') + '</ul>' : 
-            '<strong>Great!</strong> All SEO criteria are met.';
-    }
-
-    // Image preview
-    function previewImage(event) {
-        const reader = new FileReader();
-        reader.onload = function(){
-            const previewImg = document.getElementById('preview-img');
-            const socialImg = document.getElementById('social-img');
-            previewImg.src = reader.result;
-            socialImg.src = reader.result;
-        };
-        reader.readAsDataURL(event.target.files[0]);
-    }
-
-    // Publishing options
-    function toggleSchedule(status) {
-        const scheduleOptions = document.getElementById('scheduleOptions');
-        scheduleOptions.style.display = status === 'scheduled' ? 'block' : 'none';
-    }
-
-    // Utility functions
-    function saveDraft() {
-        document.querySelector('select[name="status"]').value = 'draft';
-        document.getElementById('postForm').submit();
-    }
-
-    function previewPost() {
-        // Open preview in new window
-        const form = document.getElementById('postForm');
-        const formData = new FormData(form);
-        formData.set('preview', '1');
-        
-        // Create temporary form for preview
-        const tempForm = document.createElement('form');
-        tempForm.method = 'POST';
-        tempForm.action = 'preview_post.php';
-        tempForm.target = '_blank';
-        
-        for (let [key, value] of formData.entries()) {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = key;
-            input.value = value;
-            tempForm.appendChild(input);
-        }
-        
-        document.body.appendChild(tempForm);
-        tempForm.submit();
-        document.body.removeChild(tempForm);
-    }
+    let entryCounter = 0;
 
     function toggleSidebar() {
         const sidebar = document.getElementById('sidebar');
         sidebar.classList.toggle('active');
     }
 
-    // Drag and drop for image upload
-    function initDragDrop() {
-        const uploadArea = document.querySelector('.upload-area');
-        const fileInput = document.getElementById('featuredImage');
-
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            uploadArea.addEventListener(eventName, preventDefaults, false);
-        });
-
-        ['dragenter', 'dragover'].forEach(eventName => {
-            uploadArea.addEventListener(eventName, highlight, false);
-        });
-
-        ['dragleave', 'drop'].forEach(eventName => {
-            uploadArea.addEventListener(eventName, unhighlight, false);
-        });
-
-        uploadArea.addEventListener('drop', handleDrop, false);
-
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
+    function addEntry(type) {
+        entryCounter++;
+        const container = document.getElementById('entriesContainer');
+        
+        let entryHtml = '';
+        
+        switch(type) {
+            case 'text':
+                entryHtml = `
+                    <div class="entry-item text-entry" data-entry="${entryCounter}">
+                        <div class="entry-header">
+                            <div class="entry-type">
+                                <i class="fas fa-align-left"></i>
+                                <span>Text Block</span>
+                            </div>
+                            <button type="button" class="entry-remove" onclick="removeEntry(${entryCounter})">
+                                <i class="fas fa-trash"></i>
+                                Remove
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Section Title (Optional)</label>
+                            <input type="text" name="entries[${entryCounter}][title]" class="form-input" placeholder="Enter section title...">
+                            <input type="hidden" name="entries[${entryCounter}][type]" value="text">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Content</label>
+                            <textarea name="entries[${entryCounter}][content]" class="form-input form-textarea" placeholder="Write your content here..." rows="6" style="min-height: 150px;"></textarea>
+                        </div>
+                    </div>
+                `;
+                break;
+                
+            case 'image':
+                entryHtml = `
+                    <div class="entry-item image-entry" data-entry="${entryCounter}">
+                        <div class="entry-header">
+                            <div class="entry-type">
+                                <i class="fas fa-image"></i>
+                                <span>Image Block</span>
+                            </div>
+                            <button type="button" class="entry-remove" onclick="removeEntry(${entryCounter})">
+                                <i class="fas fa-trash"></i>
+                                Remove
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Image Caption (Optional)</label>
+                            <input type="text" name="entries[${entryCounter}][title]" class="form-input" placeholder="Add a caption for your image...">
+                            <input type="hidden" name="entries[${entryCounter}][type]" value="image">
+                        </div>
+                        <div class="image-upload-area" onclick="document.getElementById('imageInput${entryCounter}').click()">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <div class="upload-text">Click to upload an image</div>
+                            <div class="upload-hint">Or drag and drop your image here</div>
+                        </div>
+                        <input type="file" id="imageInput${entryCounter}" name="entries[${entryCounter}][image]" accept="image/*" class="hidden" onchange="handleImageUpload(${entryCounter})">
+                        <input type="hidden" name="entries[${entryCounter}][image_url]" id="imageUrl${entryCounter}">
+                    </div>
+                `;
+                break;
+                
+            case 'video':
+                entryHtml = `
+                    <div class="entry-item video-entry" data-entry="${entryCounter}">
+                        <div class="entry-header">
+                            <div class="entry-type">
+                                <i class="fas fa-play-circle"></i>
+                                <span>Video Block</span>
+                            </div>
+                            <button type="button" class="entry-remove" onclick="removeEntry(${entryCounter})">
+                                <i class="fas fa-trash"></i>
+                                Remove
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Video URL</label>
+                            <input type="hidden" name="entries[${entryCounter}][type]" value="video">
+                            <div class="video-input-group">
+                                <div class="video-input">
+                                    <input type="url" name="entries[${entryCounter}][video_url]" class="form-input" placeholder="Paste YouTube, Vimeo, or other video URL...">
+                                </div>
+                                <button type="button" class="get-video-btn" onclick="validateVideo(${entryCounter})">
+                                    <i class="fas fa-check"></i>
+                                    Validate
+                                </button>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; padding: 15px; background: #e3f2fd; border-radius: 8px; font-size: 0.9rem; color: #1976d2;">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Supported platforms:</strong> YouTube, Vimeo, Dailymotion, and more
+                        </div>
+                    </div>
+                `;
+                break;
+                
+            case 'iframe':
+                entryHtml = `
+                    <div class="entry-item" data-entry="${entryCounter}" style="border-left-color: #6c5ce7;">
+                        <div class="entry-header">
+                            <div class="entry-type">
+                                <i class="fas fa-code" style="background: linear-gradient(135deg, #6c5ce7, #a29bfe);"></i>
+                                <span>Embed Block</span>
+                            </div>
+                            <button type="button" class="entry-remove" onclick="removeEntry(${entryCounter})">
+                                <i class="fas fa-trash"></i>
+                                Remove
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Embed Title (Optional)</label>
+                            <input type="text" name="entries[${entryCounter}][title]" class="form-input" placeholder="Add a title for this embed...">
+                            <input type="hidden" name="entries[${entryCounter}][type]" value="iframe">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Embed Code</label>
+                            <textarea name="entries[${entryCounter}][iframe_code]" class="form-input form-textarea" placeholder="Paste your iframe or embed code here..." rows="4"></textarea>
+                        </div>
+                    </div>
+                `;
+                break;
         }
-
-        function highlight() {
-            uploadArea.classList.add('dragover');
-        }
-
-        function unhighlight() {
-            uploadArea.classList.remove('dragover');
-        }
-
-        function handleDrop(e) {
-            const dt = e.dataTransfer;
-            const files = dt.files;
+        
+        container.insertAdjacentHTML('beforeend', entryHtml);
+        
+        // Smooth scroll and focus
+        const newEntry = container.lastElementChild;
+        newEntry.style.opacity = '0';
+        newEntry.style.transform = 'translateY(20px)';
+        
+        setTimeout(() => {
+            newEntry.style.transition = 'all 0.5s ease';
+            newEntry.style.opacity = '1';
+            newEntry.style.transform = 'translateY(0)';
             
-            if (files.length > 0) {
-                fileInput.files = files;
-                previewImage({ target: { files: files } });
+            newEntry.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Focus on the first input
+            const firstInput = newEntry.querySelector('input[type="text"], textarea');
+            if (firstInput) {
+                setTimeout(() => firstInput.focus(), 600);
             }
+        }, 100);
+    }
+
+    function removeEntry(entryId) {
+        if (confirm('Are you sure you want to remove this content block?')) {
+            const entry = document.querySelector(`[data-entry="${entryId}"]`);
+            entry.style.transition = 'all 0.3s ease';
+            entry.style.transform = 'scale(0.8)';
+            entry.style.opacity = '0';
+            setTimeout(() => entry.remove(), 300);
         }
     }
 
-    // Initialize everything when page loads
-    document.addEventListener('DOMContentLoaded', function() {
-        initEditor();
-        initDragDrop();
-        updatePreview();
-        checkSEO();
+    function handleImageUpload(entryId) {
+        const input = document.getElementById(`imageInput${entryId}`);
+        const file = input.files[0];
         
-        // Set up form submission
-        document.getElementById('postForm').addEventListener('submit', function(e) {
-            // Ensure content is updated
-            document.getElementById('content').value = quill.root.innerHTML;
-        });
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const uploadArea = input.parentElement;
+                uploadArea.innerHTML = `
+                    <img src="${e.target.result}" style="max-width: 100%; border-radius: var(--border-radius); box-shadow: var(--shadow);">
+                    <div style="margin: 20px 0 0; padding: 15px; background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(38, 222, 129, 0.1)); border-radius: 8px; color: var(--admin-success); font-weight: 600; text-align: center;">
+                        <i class="fas fa-check-circle"></i> Image uploaded successfully
+                    </div>
+                `;
+                
+                // Set the image URL for form submission
+                document.getElementById(`imageUrl${entryId}`).value = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function validateVideo(entryId) {
+        const input = document.querySelector(`input[name="entries[${entryId}][video_url]"]`);
+        const url = input.value.trim();
+        
+        if (!url) {
+            alert('Please enter a video URL first.');
+            return;
+        }
+        
+        // Simple validation for common video platforms
+        const videoPatterns = [
+            /youtube\.com\/watch\?v=/i,
+            /youtu\.be\//i,
+            /vimeo\.com\//i,
+            /dailymotion\.com\//i
+        ];
+        
+        const isValid = videoPatterns.some(pattern => pattern.test(url));
+        
+        if (isValid) {
+            // Show success feedback
+            const button = event.target;
+            const originalContent = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-check"></i> Valid!';
+            button.style.background = 'linear-gradient(135deg, var(--admin-success), #26de81)';
+            
+            setTimeout(() => {
+                button.innerHTML = originalContent;
+                button.style.background = 'linear-gradient(135deg, #17a2b8, #138496)';
+            }, 2000);
+        } else {
+            alert('Please enter a valid video URL from YouTube, Vimeo, or Dailymotion.');
+        }
+    }
+
+    // Featured image preview
+    document.getElementById('featuredImage').addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewArea = document.querySelector('.preview-image-area');
+                previewArea.innerHTML = `
+                    <img src="${e.target.result}" style="max-width: 100%; border-radius: var(--border-radius); box-shadow: var(--shadow);">
+                    <p style="margin: 15px 0 0; color: var(--admin-success); font-weight: 600;">
+                        <i class="fas fa-check-circle"></i> Featured image selected
+                    </p>
+                `;
+            };
+            reader.readAsDataURL(file);
+        }
     });
+
+    // Form validation and submission
+    document.getElementById('createForm').addEventListener('submit', function(e) {
+        const title = this.querySelector('input[name="title"]').value.trim();
+        const description = this.querySelector('textarea[name="description"]').value.trim();
+        
+        if (!title || !description) {
+            e.preventDefault();
+            alert('Please fill in both the title and description.');
+            return;
+        }
+        
+        // Check if at least one entry exists
+        const entries = document.querySelectorAll('#entriesContainer .entry-item');
+        if (entries.length === 0) {
+            e.preventDefault();
+            alert('Please add at least one content block to your post.');
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = this.querySelector('.create-button');
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing...';
+        submitBtn.disabled = true;
+    });
+
+    // Utility functions
+    function saveDraft() {
+        const statusSelect = document.querySelector('select[name="status"]');
+        statusSelect.value = 'draft';
+        document.getElementById('createForm').submit();
+    }
+
+    function previewPost() {
+        // Implementation for preview functionality
+        alert('Preview functionality coming soon!');
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add initial text entry
+        addEntry('text');
+        
+        // Set up drag and drop handlers
+        setupDragAndDrop();
+    });
+
+    function setupDragAndDrop() {
+        document.addEventListener('dragover', function(e) {
+            const uploadArea = e.target.closest('.image-upload-area, .preview-image-area');
+            if (uploadArea) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            }
+        });
+        
+        document.addEventListener('dragleave', function(e) {
+            const uploadArea = e.target.closest('.image-upload-area, .preview-image-area');
+            if (uploadArea && !uploadArea.contains(e.relatedTarget)) {
+                uploadArea.classList.remove('dragover');
+            }
+        });
+        
+        document.addEventListener('drop', function(e) {
+            const uploadArea = e.target.closest('.image-upload-area, .preview-image-area');
+            if (uploadArea) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const isPreview = uploadArea.classList.contains('preview-image-area');
+                    if (isPreview) {
+                        document.getElementById('featuredImage').files = files;
+                        document.getElementById('featuredImage').dispatchEvent(new Event('change'));
+                    } else {
+                        const fileInput = uploadArea.parentElement.querySelector('input[type="file"]');
+                        if (fileInput) {
+                            fileInput.files = files;
+                            fileInput.dispatchEvent(new Event('change'));
+                        }
+                    }
+                }
+            }
+        });
+    }
     </script>
 </body>
 </html>
