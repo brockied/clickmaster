@@ -2,44 +2,6 @@
 session_start();
 if (!isset($_SESSION['admin'])) { header("Location: login.php"); exit; }
 require_once '../config.php';
-
-// Sample analytics data (in real implementation, fetch from database/analytics API)
-$analytics_data = [
-    'overview' => [
-        'total_visitors' => 125843,
-        'total_pageviews' => 342567,
-        'bounce_rate' => 34.2,
-        'avg_session_duration' => 245,
-        'conversion_rate' => 4.8,
-        'total_subscribers' => 5678
-    ],
-    'traffic_sources' => [
-        ['source' => 'Organic Search', 'visitors' => 52340, 'percentage' => 41.6],
-        ['source' => 'Direct', 'visitors' => 31456, 'percentage' => 25.0],
-        ['source' => 'Social Media', 'visitors' => 21234, 'percentage' => 16.9],
-        ['source' => 'Referral', 'visitors' => 15234, 'percentage' => 12.1],
-        ['source' => 'Email', 'visitors' => 5579, 'percentage' => 4.4]
-    ],
-    'popular_posts' => [
-        ['title' => '10 Windows 11 Tricks That Will Blow Your Mind', 'views' => 45230, 'engagement' => 8.5],
-        ['title' => 'Fix Windows 10 In Under 5 Minutes', 'views' => 32145, 'engagement' => 7.2],
-        ['title' => 'WiFi Not Working? Try This Secret Method', 'views' => 28340, 'engagement' => 9.1],
-        ['title' => 'Install Windows 11 Without TPM (Works 100%)', 'views' => 25678, 'engagement' => 6.8],
-        ['title' => '15 Hidden Windows Features You Never Knew', 'views' => 22456, 'engagement' => 8.9]
-    ],
-    'top_countries' => [
-        ['country' => 'United States', 'visitors' => 42340, 'flag' => '🇺🇸'],
-        ['country' => 'United Kingdom', 'visitors' => 15678, 'flag' => '🇬🇧'],
-        ['country' => 'Canada', 'visitors' => 12456, 'flag' => '🇨🇦'],
-        ['country' => 'Australia', 'visitors' => 9876, 'flag' => '🇦🇺'],
-        ['country' => 'Germany', 'visitors' => 8745, 'flag' => '🇩🇪']
-    ],
-    'devices' => [
-        ['device' => 'Desktop', 'percentage' => 52.3],
-        ['device' => 'Mobile', 'percentage' => 38.7],
-        ['device' => 'Tablet', 'percentage' => 9.0]
-    ]
-];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -50,14 +12,14 @@ $analytics_data = [
     <link rel="stylesheet" href="assets/css/admin.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
     <style>
         /* Modern Analytics Dashboard Styling */
         .analytics-container {
             display: grid;
             gap: 30px;
         }
-        
+
         /* Enhanced Stats Grid */
         .analytics-stats-grid {
             display: grid;
@@ -65,7 +27,7 @@ $analytics_data = [
             gap: 25px;
             margin-bottom: 30px;
         }
-        
+
         .analytics-stat-card {
             background: white;
             border-radius: var(--border-radius-lg);
@@ -75,7 +37,7 @@ $analytics_data = [
             overflow: hidden;
             transition: var(--transition);
         }
-        
+
         .analytics-stat-card::before {
             content: '';
             position: absolute;
@@ -84,43 +46,43 @@ $analytics_data = [
             right: 0;
             height: 4px;
         }
-        
+
         .analytics-stat-card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-lg);
         }
-        
+
         .analytics-stat-card.visitors::before {
             background: linear-gradient(135deg, #667eea, #764ba2);
         }
-        
+
         .analytics-stat-card.pageviews::before {
             background: linear-gradient(135deg, #4ecdc4, #26de81);
         }
-        
+
         .analytics-stat-card.bounce::before {
             background: linear-gradient(135deg, #ffe66d, #ff9ff3);
         }
-        
+
         .analytics-stat-card.duration::before {
             background: linear-gradient(135deg, #ff6b6b, #ee5a52);
         }
-        
+
         .analytics-stat-card.conversion::before {
             background: linear-gradient(135deg, #6c5ce7, #a29bfe);
         }
-        
+
         .analytics-stat-card.subscribers::before {
             background: linear-gradient(135deg, #fd79a8, #e84393);
         }
-        
+
         .stat-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             margin-bottom: 15px;
         }
-        
+
         .stat-icon {
             width: 60px;
             height: 60px;
@@ -132,35 +94,35 @@ $analytics_data = [
             font-size: 1.5rem;
             box-shadow: var(--shadow);
         }
-        
+
         .analytics-stat-card.visitors .stat-icon {
             background: linear-gradient(135deg, #667eea, #764ba2);
         }
-        
+
         .analytics-stat-card.pageviews .stat-icon {
             background: linear-gradient(135deg, #4ecdc4, #26de81);
         }
-        
+
         .analytics-stat-card.bounce .stat-icon {
             background: linear-gradient(135deg, #ffe66d, #ff9ff3);
         }
-        
+
         .analytics-stat-card.duration .stat-icon {
             background: linear-gradient(135deg, #ff6b6b, #ee5a52);
         }
-        
+
         .analytics-stat-card.conversion .stat-icon {
             background: linear-gradient(135deg, #6c5ce7, #a29bfe);
         }
-        
+
         .analytics-stat-card.subscribers .stat-icon {
             background: linear-gradient(135deg, #fd79a8, #e84393);
         }
-        
+
         .stat-content {
             flex: 1;
         }
-        
+
         .stat-number {
             font-family: 'Poppins', sans-serif;
             font-size: 2.5rem;
@@ -169,14 +131,14 @@ $analytics_data = [
             margin-bottom: 5px;
             line-height: 1;
         }
-        
+
         .stat-label {
             color: var(--admin-text-light);
             font-weight: 600;
             font-size: 0.95rem;
             margin-bottom: 15px;
         }
-        
+
         .stat-change {
             display: flex;
             align-items: center;
@@ -184,19 +146,19 @@ $analytics_data = [
             font-size: 0.85rem;
             font-weight: 600;
         }
-        
+
         .stat-change.positive {
             color: var(--admin-success);
         }
-        
+
         .stat-change.negative {
             color: var(--admin-danger);
         }
-        
+
         .stat-change.neutral {
             color: var(--admin-text-light);
         }
-        
+
         /* Time Period Selector */
         .time-selector {
             background: white;
@@ -208,7 +170,7 @@ $analytics_data = [
             justify-content: space-between;
             align-items: center;
         }
-        
+
         .time-selector h3 {
             font-family: 'Poppins', sans-serif;
             font-size: 1.3rem;
@@ -219,12 +181,12 @@ $analytics_data = [
             align-items: center;
             gap: 10px;
         }
-        
+
         .time-buttons {
             display: flex;
             gap: 10px;
         }
-        
+
         .time-btn {
             padding: 10px 20px;
             border: 2px solid #e9ecef;
@@ -236,22 +198,22 @@ $analytics_data = [
             font-weight: 600;
             font-size: 0.9rem;
         }
-        
+
         .time-btn.active {
             background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
             color: white;
             border-color: var(--admin-primary);
         }
-        
+
         .time-btn:hover {
             border-color: var(--admin-primary);
             color: var(--admin-primary);
         }
-        
+
         .time-btn.active:hover {
             color: white;
         }
-        
+
         /* Charts Section */
         .charts-grid {
             display: grid;
@@ -259,14 +221,14 @@ $analytics_data = [
             gap: 30px;
             margin-bottom: 30px;
         }
-        
+
         .chart-container {
             background: white;
             border-radius: var(--border-radius-lg);
             box-shadow: var(--shadow);
             overflow: hidden;
         }
-        
+
         .chart-header {
             background: linear-gradient(135deg, #f8fafc, #e2e8f0);
             padding: 25px 30px;
@@ -275,7 +237,7 @@ $analytics_data = [
             justify-content: space-between;
             align-items: center;
         }
-        
+
         .chart-header h4 {
             font-family: 'Poppins', sans-serif;
             font-size: 1.2rem;
@@ -286,16 +248,17 @@ $analytics_data = [
             align-items: center;
             gap: 10px;
         }
-        
+
         .chart-body {
             padding: 30px;
+            position: relative;
         }
-        
+
         .chart-canvas {
             position: relative;
             height: 300px;
         }
-        
+
         /* Traffic Sources */
         .source-item {
             display: flex;
@@ -304,17 +267,17 @@ $analytics_data = [
             padding: 15px 0;
             border-bottom: 1px solid #f1f3f4;
         }
-        
+
         .source-item:last-child {
             border-bottom: none;
         }
-        
+
         .source-info {
             display: flex;
             align-items: center;
             gap: 15px;
         }
-        
+
         .source-icon {
             width: 40px;
             height: 40px;
@@ -325,51 +288,51 @@ $analytics_data = [
             color: white;
             font-size: 1rem;
         }
-        
+
         .source-icon.organic {
             background: linear-gradient(135deg, #4ecdc4, #26de81);
         }
-        
+
         .source-icon.direct {
             background: linear-gradient(135deg, #667eea, #764ba2);
         }
-        
+
         .source-icon.social {
             background: linear-gradient(135deg, #fd79a8, #e84393);
         }
-        
+
         .source-icon.referral {
             background: linear-gradient(135deg, #ffe66d, #ff9ff3);
         }
-        
+
         .source-icon.email {
             background: linear-gradient(135deg, #6c5ce7, #a29bfe);
         }
-        
+
         .source-details h6 {
             margin: 0 0 5px;
             font-weight: 600;
             color: var(--admin-text);
         }
-        
+
         .source-details .source-stats {
             font-size: 0.85rem;
             color: var(--admin-text-light);
         }
-        
+
         .source-percentage {
             font-size: 1.1rem;
             font-weight: 700;
             color: var(--admin-text);
         }
-        
+
         /* Bottom Grid */
         .bottom-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
             gap: 30px;
         }
-        
+
         .analytics-card {
             background: white;
             border-radius: var(--border-radius-lg);
@@ -377,18 +340,18 @@ $analytics_data = [
             overflow: hidden;
             transition: var(--transition);
         }
-        
+
         .analytics-card:hover {
             transform: translateY(-3px);
             box-shadow: var(--shadow-lg);
         }
-        
+
         .analytics-card-header {
             background: linear-gradient(135deg, #f8fafc, #e2e8f0);
             padding: 20px 25px;
             border-bottom: 1px solid rgba(0,0,0,0.06);
         }
-        
+
         .analytics-card-header h4 {
             font-family: 'Poppins', sans-serif;
             font-size: 1.1rem;
@@ -399,11 +362,11 @@ $analytics_data = [
             align-items: center;
             gap: 10px;
         }
-        
+
         .analytics-card-body {
             padding: 25px;
         }
-        
+
         /* Popular Posts */
         .post-item {
             display: flex;
@@ -413,15 +376,15 @@ $analytics_data = [
             border-bottom: 1px solid #f1f3f4;
             gap: 15px;
         }
-        
+
         .post-item:last-child {
             border-bottom: none;
         }
-        
+
         .post-info {
             flex: 1;
         }
-        
+
         .post-title {
             font-weight: 600;
             color: var(--admin-text);
@@ -429,14 +392,14 @@ $analytics_data = [
             line-height: 1.4;
             font-size: 0.9rem;
         }
-        
+
         .post-stats {
             display: flex;
             gap: 15px;
             font-size: 0.8rem;
             color: var(--admin-text-light);
         }
-        
+
         .post-engagement {
             background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
             color: var(--admin-primary);
@@ -445,7 +408,7 @@ $analytics_data = [
             font-weight: 600;
             font-size: 0.8rem;
         }
-        
+
         /* Countries List */
         .country-item {
             display: flex;
@@ -454,58 +417,58 @@ $analytics_data = [
             padding: 12px 0;
             border-bottom: 1px solid #f1f3f4;
         }
-        
+
         .country-item:last-child {
             border-bottom: none;
         }
-        
+
         .country-info {
             display: flex;
             align-items: center;
             gap: 12px;
         }
-        
+
         .country-flag {
             font-size: 1.5rem;
         }
-        
+
         .country-name {
             font-weight: 600;
             color: var(--admin-text);
         }
-        
+
         .country-visitors {
             font-weight: 600;
             color: var(--admin-text-light);
         }
-        
+
         /* Device Chart */
         .device-chart {
             position: relative;
             height: 200px;
             margin-bottom: 20px;
         }
-        
+
         .device-legend {
             display: flex;
             justify-content: center;
             gap: 20px;
             flex-wrap: wrap;
         }
-        
+
         .legend-item {
             display: flex;
             align-items: center;
             gap: 8px;
             font-size: 0.9rem;
         }
-        
+
         .legend-color {
             width: 16px;
             height: 16px;
             border-radius: 4px;
         }
-        
+
         /* Real-time Stats */
         .realtime-stats {
             background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(38, 222, 129, 0.1));
@@ -514,7 +477,7 @@ $analytics_data = [
             text-align: center;
             margin-bottom: 20px;
         }
-        
+
         .realtime-number {
             font-family: 'Poppins', sans-serif;
             font-size: 2rem;
@@ -522,13 +485,13 @@ $analytics_data = [
             color: var(--admin-success);
             margin-bottom: 5px;
         }
-        
+
         .realtime-label {
             color: var(--admin-text-light);
             font-weight: 600;
             font-size: 0.9rem;
         }
-        
+
         .pulse-dot {
             display: inline-block;
             width: 8px;
@@ -538,39 +501,71 @@ $analytics_data = [
             animation: pulse 2s infinite;
             margin-right: 8px;
         }
-        
+
         @keyframes pulse {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(1.1); }
         }
-        
+
+        /* Loading Spinner */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #667eea;
+            animation: spin 1s ease infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
         /* Responsive */
         @media (max-width: 1200px) {
             .charts-grid {
                 grid-template-columns: 1fr;
             }
         }
-        
+
         @media (max-width: 768px) {
             .analytics-stats-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
-            
+
             .time-selector {
                 flex-direction: column;
                 gap: 15px;
             }
-            
+
             .time-buttons {
                 flex-wrap: wrap;
                 justify-content: center;
             }
-            
+
             .bottom-grid {
                 grid-template-columns: 1fr;
             }
         }
-        
+
         @media (max-width: 480px) {
             .analytics-stats-grid {
                 grid-template-columns: 1fr;
@@ -579,18 +574,16 @@ $analytics_data = [
     </style>
 </head>
 <body>
-    <!-- Mobile Sidebar Toggle -->
     <button class="sidebar-toggle" onclick="toggleSidebar()">
         <i class="fas fa-bars"></i>
     </button>
 
-    <!-- Enhanced Sidebar -->
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <h2><i class="fas fa-rocket"></i> Admin Panel</h2>
             <p>Analytics Dashboard</p>
         </div>
-        
+
         <div class="sidebar-menu">
             <div class="menu-section">
                 <div class="menu-section-title">Main</div>
@@ -603,7 +596,7 @@ $analytics_data = [
                     Create Post
                 </a>
             </div>
-            
+
             <div class="menu-section">
                 <div class="menu-section-title">Content</div>
                 <a href="posts.php">
@@ -615,7 +608,7 @@ $analytics_data = [
                     Comments
                 </a>
             </div>
-            
+
             <div class="menu-section">
                 <div class="menu-section-title">Marketing</div>
                 <a href="newsletter.php">
@@ -627,7 +620,7 @@ $analytics_data = [
                     Analytics
                 </a>
             </div>
-            
+
             <div class="menu-section">
                 <div class="menu-section-title">System</div>
                 <a href="settings.php">
@@ -642,14 +635,17 @@ $analytics_data = [
         </div>
     </div>
 
-    <!-- Main Content -->
     <div class="content">
-        <!-- Content Header -->
         <div class="content-header">
             <div>
                 <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
                 <p style="margin: 5px 0 0; color: var(--admin-text-light);">
                     Track your website performance and user engagement
+                </p>
+                <p style="margin: 5px 0 0; color: var(--admin-text-light);">
+                    <i class="fas fa-clock"></i> <?php echo gmdate('Y-m-d H:i:s'); ?> UTC
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+                    <i class="fas fa-user"></i> <?php echo htmlspecialchars($_SESSION['admin']); ?>
                 </p>
             </div>
             <div class="header-actions">
@@ -665,24 +661,22 @@ $analytics_data = [
         </div>
 
         <div class="analytics-container">
-            <!-- Time Period Selector -->
             <div class="time-selector">
                 <h3><i class="fas fa-calendar-alt"></i> Analytics Overview</h3>
                 <div class="time-buttons">
-                    <button class="time-btn" onclick="changeTimePeriod('today')">Today</button>
-                    <button class="time-btn" onclick="changeTimePeriod('week')">7 Days</button>
-                    <button class="time-btn active" onclick="changeTimePeriod('month')">30 Days</button>
-                    <button class="time-btn" onclick="changeTimePeriod('quarter')">90 Days</button>
-                    <button class="time-btn" onclick="changeTimePeriod('year')">1 Year</button>
+                    <button class="time-btn" data-period="today" onclick="fetchAnalyticsData('today', this)">Today</button>
+                    <button class="time-btn" data-period="7days" onclick="fetchAnalyticsData('7days', this)">7 Days</button>
+                    <button class="time-btn active" data-period="30days" onclick="fetchAnalyticsData('30days', this)">30 Days</button>
+                    <button class="time-btn" data-period="90days" onclick="fetchAnalyticsData('90days', this)">90 Days</button>
+                    <button class="time-btn" data-period="1year" onclick="fetchAnalyticsData('1year', this)">1 Year</button>
                 </div>
             </div>
 
-            <!-- Key Metrics -->
-            <div class="analytics-stats-grid">
+            <div class="analytics-stats-grid" id="statsGrid">
                 <div class="analytics-stat-card visitors">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number" data-count="<?php echo $analytics_data['overview']['total_visitors']; ?>">0</div>
+                            <div class="stat-number" id="total_visitors">...</div>
                             <div class="stat-label">Total Visitors</div>
                             <div class="stat-change positive">
                                 <i class="fas fa-arrow-up"></i>
@@ -698,7 +692,7 @@ $analytics_data = [
                 <div class="analytics-stat-card pageviews">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number" data-count="<?php echo $analytics_data['overview']['total_pageviews']; ?>">0</div>
+                            <div class="stat-number" id="total_pageviews">...</div>
                             <div class="stat-label">Page Views</div>
                             <div class="stat-change positive">
                                 <i class="fas fa-arrow-up"></i>
@@ -714,7 +708,7 @@ $analytics_data = [
                 <div class="analytics-stat-card bounce">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number"><?php echo $analytics_data['overview']['bounce_rate']; ?>%</div>
+                            <div class="stat-number" id="bounce_rate">...</div>
                             <div class="stat-label">Bounce Rate</div>
                             <div class="stat-change negative">
                                 <i class="fas fa-arrow-down"></i>
@@ -730,7 +724,7 @@ $analytics_data = [
                 <div class="analytics-stat-card duration">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number"><?php echo gmdate('i:s', $analytics_data['overview']['avg_session_duration']); ?></div>
+                            <div class="stat-number" id="avg_session_duration">...</div>
                             <div class="stat-label">Avg. Session Duration</div>
                             <div class="stat-change positive">
                                 <i class="fas fa-arrow-up"></i>
@@ -746,7 +740,7 @@ $analytics_data = [
                 <div class="analytics-stat-card conversion">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number"><?php echo $analytics_data['overview']['conversion_rate']; ?>%</div>
+                            <div class="stat-number" id="conversion_rate">...</div>
                             <div class="stat-label">Conversion Rate</div>
                             <div class="stat-change positive">
                                 <i class="fas fa-arrow-up"></i>
@@ -762,7 +756,7 @@ $analytics_data = [
                 <div class="analytics-stat-card subscribers">
                     <div class="stat-header">
                         <div class="stat-content">
-                            <div class="stat-number" data-count="<?php echo $analytics_data['overview']['total_subscribers']; ?>">0</div>
+                            <div class="stat-number" id="total_subscribers">...</div>
                             <div class="stat-label">Newsletter Subscribers</div>
                             <div class="stat-change positive">
                                 <i class="fas fa-arrow-up"></i>
@@ -776,9 +770,7 @@ $analytics_data = [
                 </div>
             </div>
 
-            <!-- Charts Section -->
             <div class="charts-grid">
-                <!-- Traffic Chart -->
                 <div class="chart-container">
                     <div class="chart-header">
                         <h4><i class="fas fa-chart-area"></i> Website Traffic</h4>
@@ -788,377 +780,273 @@ $analytics_data = [
                             <option value="sessions">Sessions</option>
                         </select>
                     </div>
-                    <div class="chart-body">
+                    <div class="chart-body" id="traffic-chart-body">
+                        <div class="loading-overlay active" id="chart-loader"><div class="spinner"></div></div>
                         <div class="chart-canvas">
                             <canvas id="trafficChart"></canvas>
                         </div>
                     </div>
                 </div>
 
-                <!-- Traffic Sources -->
                 <div class="chart-container">
                     <div class="chart-header">
                         <h4><i class="fas fa-share-alt"></i> Traffic Sources</h4>
                     </div>
-                    <div class="chart-body">
-                        <?php foreach($analytics_data['traffic_sources'] as $source): ?>
-                        <div class="source-item">
-                            <div class="source-info">
-                                <div class="source-icon <?php echo strtolower(str_replace(' ', '', $source['source'])); ?>">
-                                    <i class="fas fa-<?php 
-                                        echo $source['source'] == 'Organic Search' ? 'search' :
-                                             ($source['source'] == 'Direct' ? 'link' :
-                                             ($source['source'] == 'Social Media' ? 'thumbs-up' :
-                                             ($source['source'] == 'Referral' ? 'external-link-alt' : 'envelope')));
-                                    ?>"></i>
-                                </div>
-                                <div class="source-details">
-                                    <h6><?php echo $source['source']; ?></h6>
-                                    <div class="source-stats"><?php echo number_format($source['visitors']); ?> visitors</div>
-                                </div>
-                            </div>
-                            <div class="source-percentage"><?php echo $source['percentage']; ?>%</div>
-                        </div>
-                        <?php endforeach; ?>
+                    <div class="chart-body" id="traffic-sources-body">
+                        <div class="loading-overlay active" id="sources-loader"><div class="spinner"></div></div>
                     </div>
                 </div>
             </div>
 
-            <!-- Bottom Grid -->
             <div class="bottom-grid">
-                <!-- Popular Posts -->
                 <div class="analytics-card">
                     <div class="analytics-card-header">
-                        <h4><i class="fas fa-fire"></i> Top Performing Posts</h4>
+                        <h4><i class="fas fa-fire"></i> Popular Posts</h4>
                     </div>
-                    <div class="analytics-card-body">
-                        <?php foreach($analytics_data['popular_posts'] as $index => $post): ?>
-                        <div class="post-item">
-                            <div class="post-info">
-                                <div class="post-title"><?php echo $index + 1; ?>. <?php echo htmlspecialchars($post['title']); ?></div>
-                                <div class="post-stats">
-                                    <span><i class="fas fa-eye"></i> <?php echo number_format($post['views']); ?> views</span>
-                                    <span><i class="fas fa-comment"></i> 24 comments</span>
-                                    <span><i class="fas fa-share"></i> 156 shares</span>
-                                </div>
-                            </div>
-                            <div class="post-engagement"><?php echo $post['engagement']; ?>% engagement</div>
-                        </div>
-                        <?php endforeach; ?>
+                    <div class="analytics-card-body" id="popular-posts-body">
+                        <div class="loading-overlay active" id="posts-loader"><div class="spinner"></div></div>
                     </div>
                 </div>
 
-                <!-- Geographic Data -->
                 <div class="analytics-card">
                     <div class="analytics-card-header">
-                        <h4><i class="fas fa-globe"></i> Top Countries</h4>
+                        <h4><i class="fas fa-globe-americas"></i> Top Countries</h4>
                     </div>
-                    <div class="analytics-card-body">
-                        <?php foreach($analytics_data['top_countries'] as $country): ?>
-                        <div class="country-item">
-                            <div class="country-info">
-                                <span class="country-flag"><?php echo $country['flag']; ?></span>
-                                <span class="country-name"><?php echo $country['country']; ?></span>
-                            </div>
-                            <span class="country-visitors"><?php echo number_format($country['visitors']); ?></span>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <!-- Device Statistics -->
-                <div class="analytics-card">
-                    <div class="analytics-card-header">
-                        <h4><i class="fas fa-mobile-alt"></i> Device Usage</h4>
-                    </div>
-                    <div class="analytics-card-body">
-                        <div class="device-chart">
-                            <canvas id="deviceChart"></canvas>
-                        </div>
-                        <div class="device-legend">
-                            <div class="legend-item">
-                                <div class="legend-color" style="background: #667eea;"></div>
-                                <span>Desktop (52.3%)</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background: #4ecdc4;"></div>
-                                <span>Mobile (38.7%)</span>
-                            </div>
-                            <div class="legend-item">
-                                <div class="legend-color" style="background: #ffe66d;"></div>
-                                <span>Tablet (9.0%)</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Real-time Stats -->
-                <div class="analytics-card">
-                    <div class="analytics-card-header">
-                        <h4><i class="fas fa-broadcast-tower"></i> Real-time Activity</h4>
-                    </div>
-                    <div class="analytics-card-body">
-                        <div class="realtime-stats">
-                            <div class="realtime-number" id="realtimeVisitors">0</div>
-                            <div class="realtime-label">
-                                <span class="pulse-dot"></span>
-                                Active visitors right now
-                            </div>
-                        </div>
-                        
-                        <div style="margin-top: 20px;">
-                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                                <span style="font-weight: 600;">Page views in last hour</span>
-                                <span style="color: var(--admin-success); font-weight: 700;">2,847</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                                <span style="font-weight: 600;">New visitors today</span>
-                                <span style="color: var(--admin-primary); font-weight: 700;">1,523</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between;">
-                                <span style="font-weight: 600;">Bounce rate today</span>
-                                <span style="color: var(--admin-warning); font-weight: 700;">32.1%</span>
-                            </div>
-                        </div>
+                    <div class="analytics-card-body" id="top-countries-body">
+                        <div class="loading-overlay active" id="countries-loader"><div class="spinner"></div></div>
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 
     <script>
-    let trafficChart, deviceChart;
-    let currentTimePeriod = 'month';
+        document.addEventListener('DOMContentLoaded', function() {
+            let trafficChart;
+            let currentData = {};
 
-    function toggleSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        sidebar.classList.toggle('active');
-    }
+            // Function to fetch data from the server
+            window.fetchAnalyticsData = function(period, element = null) {
+                // Show loading spinners
+                document.querySelectorAll('.loading-overlay').forEach(el => el.classList.add('active'));
 
-    // Animated Counter
-    function animateCounters() {
-        const counters = document.querySelectorAll('.stat-number[data-count]');
-        counters.forEach(counter => {
-            const target = parseInt(counter.getAttribute('data-count'));
-            const duration = 2000;
-            const step = target / (duration / 16);
-            let current = 0;
-            
-            const updateCounter = () => {
-                current += step;
-                if (current < target) {
-                    counter.textContent = Math.floor(current).toLocaleString();
-                    requestAnimationFrame(updateCounter);
-                } else {
-                    counter.textContent = target.toLocaleString();
+                // Update active button
+                document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+                if (element) {
+                    element.classList.add('active');
                 }
-            };
-            
-            updateCounter();
-        });
-    }
 
-    // Initialize Traffic Chart
-    function initTrafficChart() {
-        const ctx = document.getElementById('trafficChart').getContext('2d');
-        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-        gradient.addColorStop(0, 'rgba(102, 126, 234, 0.3)');
-        gradient.addColorStop(1, 'rgba(102, 126, 234, 0.05)');
+                fetch(`get_analytics_data.php?period=${period}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Store fetched data globally
+                        currentData = data;
 
-        trafficChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-                datasets: [{
-                    label: 'Visitors',
-                    data: [15200, 19800, 28500, 32400],
-                    borderColor: '#667eea',
-                    backgroundColor: gradient,
-                    borderWidth: 3,
-                    fill: true,
-                    tension: 0.4,
-                    pointBackgroundColor: '#667eea',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 3,
-                    pointRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: 'rgba(0,0,0,0.05)'
-                        },
-                        ticks: {
-                            callback: function(value) {
-                                return value.toLocaleString();
-                            }
+                        // Hide loading spinners
+                        document.querySelectorAll('.loading-overlay').forEach(el => el.classList.remove('active'));
+
+                        if (data.error) {
+                            alert(data.error);
+                            return;
                         }
-                    },
-                    x: {
-                        grid: {
+
+                        // Update overview stats
+                        document.getElementById('total_visitors').textContent = data.overview.total_visitors.toLocaleString();
+                        document.getElementById('total_pageviews').textContent = data.overview.total_pageviews.toLocaleString();
+                        document.getElementById('total_subscribers').textContent = data.overview.total_subscribers.toLocaleString();
+                        document.getElementById('bounce_rate').textContent = `${data.overview.bounce_rate}%`;
+                        document.getElementById('avg_session_duration').textContent = formatSeconds(data.overview.avg_session_duration);
+                        document.getElementById('conversion_rate').textContent = `${data.overview.conversion_rate}%`;
+
+                        // Update traffic sources
+                        updateTrafficSources(data.traffic_sources);
+
+                        // Update popular posts
+                        updatePopularPosts(data.popular_posts);
+
+                        // Update top countries
+                        updateTopCountries(data.top_countries);
+
+                        // Update chart data and labels
+                        updateTrafficChart('visitors');
+                    })
+                    .catch(error => {
+                        document.querySelectorAll('.loading-overlay').forEach(el => el.classList.remove('active'));
+                        console.error('Error fetching analytics data:', error);
+                        alert('Failed to fetch analytics data. Check console for details.');
+                    });
+            };
+
+            // Function to make the Refresh button work
+            window.refreshData = function() {
+                const activeBtn = document.querySelector('.time-btn.active');
+                const period = activeBtn ? activeBtn.dataset.period : '30days';
+                fetchAnalyticsData(period, activeBtn);
+            };
+
+            // Function to make the Export Report button work
+            window.exportAnalytics = function() {
+                if (Object.keys(currentData).length === 0) {
+                    alert('No data to export. Please refresh the dashboard first.');
+                    return;
+                }
+
+                const postData = currentData.popular_posts;
+                if (!postData || postData.length === 0) {
+                    alert('No popular posts data to export.');
+                    return;
+                }
+
+                let csvContent = "data:text/csv;charset=utf-8,";
+                csvContent += "Title,Views,Engagement\n";
+
+                postData.forEach(post => {
+                    let row = [
+                        `"${post.title.replace(/"/g, '""')}"`, // Handle commas and quotes in title
+                        post.views,
+                        post.engagement
+                    ];
+                    csvContent += row.join(",") + "\n";
+                });
+
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `analytics-report-${new Date().toISOString().slice(0, 10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            // Helper to format seconds into minutes:seconds
+            function formatSeconds(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = seconds % 60;
+                return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+
+            // Function to update the traffic sources section
+            function updateTrafficSources(sources) {
+                const container = document.getElementById('traffic-sources-body');
+                container.innerHTML = '';
+                const icons = {
+                    'Direct': 'link',
+                    'Organic Search': 'search',
+                    'Social Media': 'thumbs-up',
+                    'Referral': 'external-link-alt'
+                };
+                sources.forEach(source => {
+                    container.innerHTML += `
+                        <div class="source-item">
+                            <div class="source-info">
+                                <div class="source-icon ${source.source.toLowerCase().replace(' ', '')}">
+                                    <i class="fas fa-${icons[source.source]}"></i>
+                                </div>
+                                <div class="source-details">
+                                    <h6>${source.source}</h6>
+                                    <div class="source-stats">${source.visitors.toLocaleString()} visitors</div>
+                                </div>
+                            </div>
+                            <div class="source-percentage">${source.percentage}%</div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Function to update the popular posts section
+            function updatePopularPosts(posts) {
+                const container = document.getElementById('popular-posts-body');
+                container.innerHTML = '';
+                if (posts.length === 0) {
+                    container.innerHTML = '<p>No popular posts to display for this period.</p>';
+                    return;
+                }
+                posts.forEach(post => {
+                    container.innerHTML += `
+                        <div class="post-item">
+                            <div class="post-info">
+                                <div class="post-title">${post.title}</div>
+                                <div class="post-stats">
+                                    <span><i class="fas fa-eye"></i> ${post.views.toLocaleString()} views</span>
+                                    <span class="post-engagement">${post.engagement}% Engagement</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Function to update the top countries section
+            function updateTopCountries(countries) {
+                const container = document.getElementById('top-countries-body');
+                container.innerHTML = '';
+                if (countries.length === 0) {
+                    container.innerHTML = '<p>No country data to display for this period.</p>';
+                    return;
+                }
+                countries.forEach(country => {
+                    container.innerHTML += `
+                        <div class="country-item">
+                            <div class="country-info">
+                                <span class="country-flag">${country.flag}</span>
+                                <span class="country-name">${country.country}</span>
+                            </div>
+                            <span class="country-visitors">${country.visitors.toLocaleString()} visitors</span>
+                        </div>
+                    `;
+                });
+            }
+
+            // Initial chart setup
+            const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+            trafficChart = new Chart(trafficCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Visitors',
+                        data: [],
+                        backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                        borderColor: '#667eea',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
                             display: false
                         }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
                     }
                 }
+            });
+
+            // Update Traffic Chart function
+            window.updateTrafficChart = function(type) {
+                trafficChart.data.labels = currentData.traffic_chart_data.labels;
+                trafficChart.data.datasets[0].data = currentData.traffic_chart_data.data;
+                trafficChart.data.datasets[0].label = type;
+                trafficChart.update();
             }
-        });
-    }
 
-    // Initialize Device Chart
-    function initDeviceChart() {
-        const ctx = document.getElementById('deviceChart').getContext('2d');
-        
-        deviceChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Desktop', 'Mobile', 'Tablet'],
-                datasets: [{
-                    data: [52.3, 38.7, 9.0],
-                    backgroundColor: ['#667eea', '#4ecdc4', '#ffe66d'],
-                    borderWidth: 0,
-                    cutout: '60%'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    }
-                }
+            // Sidebar toggle for mobile
+            window.toggleSidebar = function() {
+                const sidebar = document.getElementById('sidebar');
+                sidebar.classList.toggle('active');
             }
+
+            // Fetch data for the default 30-day period on page load
+            fetchAnalyticsData('30days', document.querySelector('.time-btn.active'));
         });
-    }
-
-    // Real-time Visitors Animation
-    function animateRealtimeVisitors() {
-        const element = document.getElementById('realtimeVisitors');
-        let count = 0;
-        const target = Math.floor(Math.random() * 50) + 150; // Random between 150-200
-        
-        const updateCount = () => {
-            count += Math.ceil(target / 30);
-            if (count < target) {
-                element.textContent = count;
-                requestAnimationFrame(updateCount);
-            } else {
-                element.textContent = target;
-                
-                // Update periodically
-                setTimeout(() => {
-                    animateRealtimeVisitors();
-                }, 5000 + Math.random() * 10000); // 5-15 seconds
-            }
-        };
-        
-        updateCount();
-    }
-
-    // Time Period Change
-    function changeTimePeriod(period) {
-        currentTimePeriod = period;
-        
-        // Update active button
-        document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
-        event.target.classList.add('active');
-        
-        // Update charts with new data
-        updateChartsForPeriod(period);
-    }
-
-    function updateChartsForPeriod(period) {
-        // Mock data updates based on period
-        const mockData = {
-            'today': [1200, 1500, 1800, 2200],
-            'week': [8500, 9200, 11400, 13600],
-            'month': [15200, 19800, 28500, 32400],
-            'quarter': [45600, 52300, 67800, 78900],
-            'year': [156000, 189000, 234000, 278000]
-        };
-        
-        if (trafficChart && mockData[period]) {
-            trafficChart.data.datasets[0].data = mockData[period];
-            trafficChart.update('active');
-        }
-    }
-
-    function updateTrafficChart(metric) {
-        if (!trafficChart) return;
-        
-        const mockData = {
-            'visitors': [15200, 19800, 28500, 32400],
-            'pageviews': [45600, 59400, 85500, 97200],
-            'sessions': [12800, 16200, 23400, 28900]
-        };
-        
-        trafficChart.data.datasets[0].data = mockData[metric];
-        trafficChart.data.datasets[0].label = metric.charAt(0).toUpperCase() + metric.slice(1);
-        trafficChart.update('active');
-    }
-
-    function exportAnalytics() {
-        showNotification('Exporting analytics report... Download will start shortly.', 'info');
-        // In real implementation, trigger download
-    }
-
-    function refreshData() {
-        const button = event.target;
-        const originalContent = button.innerHTML;
-        button.innerHTML = '<span class="loading"></span> Refreshing...';
-        button.disabled = true;
-
-        // Simulate API call
-        setTimeout(() => {
-            button.innerHTML = originalContent;
-            button.disabled = false;
-            
-            // Refresh charts and counters
-            animateCounters();
-            animateRealtimeVisitors();
-            
-            showNotification('Analytics data refreshed successfully!', 'success');
-        }, 2000);
-    }
-
-    function showNotification(message, type = 'success') {
-        const notification = document.createElement('div');
-        notification.className = `message ${type}`;
-        notification.innerHTML = `
-            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
-            ${message}
-        `;
-        
-        document.querySelector('.content').insertBefore(notification, document.querySelector('.content').firstChild);
-        
-        setTimeout(() => {
-            notification.remove();
-        }, 5000);
-    }
-
-    // Initialize everything
-    document.addEventListener('DOMContentLoaded', function() {
-        animateCounters();
-        initTrafficChart();
-        initDeviceChart();
-        animateRealtimeVisitors();
-        
-        // Add stagger animation to cards
-        const cards = document.querySelectorAll('.analytics-stat-card, .analytics-card');
-        cards.forEach((card, index) => {
-            card.style.animationDelay = `${index * 0.1}s`;
-            card.classList.add('animate-fade-in');
-        });
-    });
     </script>
 </body>
 </html>

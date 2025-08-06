@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'track_visit.php';
 
 // Get post ID from URL
 $post_id = isset($_GET['id']) ? intval($_GET['id']) : 1;
@@ -14,9 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_comment'])) {
     
     if (!empty($name) && !empty($email) && !empty($comment)) {
         try {
-            // In real implementation, insert into database
-            // $stmt = $pdo->prepare("INSERT INTO comments (post_id, parent_id, name, email, comment, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', NOW())");
-            // $stmt->execute([$post_id, $parent_id, $name, $email, $comment]);
+            // Insert comment into database
+            $stmt = $pdo->prepare("INSERT INTO comments (post_id, parent_id, name, email, comment, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', NOW())");
+            $stmt->execute([$post_id, $parent_id, $name, $email, $comment]);
             
             $comment_message = "Thank you! Your comment has been submitted and is awaiting moderation.";
         } catch (PDOException $e) {
@@ -44,6 +45,23 @@ try {
     $stmt = $pdo->prepare("UPDATE posts SET views = views + 1 WHERE id = ?");
     $stmt->execute([$post_id]);
     
+    // Ensure all required fields exist with defaults
+    $post = array_merge([
+        'id' => $post_id,
+        'title' => 'Untitled',
+        'description' => '',
+        'featured_image' => 'assets/images/sample-hero.jpg',
+        'youtube_url' => '',
+        'category' => 'General',
+        'tags' => '',
+        'views' => 0,
+        'likes' => 0,
+        'created_at' => date('Y-m-d H:i:s'),
+        'author' => 'Admin',
+        'reading_time' => '5 min read',
+        'content' => '<p>Content not available.</p>'
+    ], $post);
+    
 } catch (PDOException $e) {
     // Fall back to demo data if database error
     $post = [
@@ -66,14 +84,16 @@ try {
 // Get real comments from database
 $comments = [];
 try {
-    // Get all approved comments for this post
-    $stmt = $pdo->prepare("
-        SELECT c.*, 
-               (SELECT COUNT(*) FROM comments r WHERE r.parent_id = c.id AND r.status = 'approved') as reply_count
-        FROM comments c 
-        WHERE c.post_id = ? AND c.status = 'approved' AND c.parent_id = 0
-        ORDER BY c.created_at DESC
-    ");
+// Get all approved comments for this post
+$stmt = $pdo->prepare("
+    SELECT c.*, 
+           (SELECT COUNT(*) FROM comments r WHERE r.parent_id = c.id AND r.status = 'approved') as reply_count
+    FROM comments c 
+    WHERE c.post_id = ? 
+    AND c.status = 'approved' 
+    AND (c.parent_id = 0 OR c.parent_id IS NULL)
+    ORDER BY c.created_at DESC
+");
     $stmt->execute([$post_id]);
     $parent_comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
@@ -86,6 +106,20 @@ try {
         ");
         $stmt->execute([$post_id, $comment['id']]);
         $comment['replies'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        // Ensure comments have default values for missing columns
+        $comment = array_merge([
+            'likes' => 0,
+            'is_author' => false
+        ], $comment);
+        
+        // Set defaults for replies too
+        foreach ($comment['replies'] as &$reply) {
+            $reply = array_merge([
+                'likes' => 0,
+                'is_author' => false
+            ], $reply);
+        }
     }
     
     $comments = $parent_comments;
@@ -119,6 +153,14 @@ try {
         ");
         $stmt->execute([$post_id]);
         $related_posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    // Ensure related posts have default values
+    foreach ($related_posts as &$related) {
+        $related = array_merge([
+            'featured_image' => 'assets/images/sample-hero.jpg',
+            'views' => 0
+        ], $related);
     }
     
 } catch (PDOException $e) {
@@ -305,6 +347,7 @@ try {
     </div>
 
     <!-- Related Posts -->
+    <?php if(!empty($related_posts)): ?>
     <div style="margin: 3rem auto;">
         <h3 style="font-family: 'Poppins', sans-serif; font-size: 1.5rem; font-weight: 600; text-align: center; margin-bottom: 2rem; color: var(--gray-900);">
             Related Articles
@@ -326,6 +369,7 @@ try {
             <?php endforeach; ?>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Enhanced Comments Section -->
     <div class="comments-section" id="comments">
@@ -340,12 +384,12 @@ try {
         <div class="comment-form">
             <h4 style="margin: 0 0 1rem; color: var(--gray-900);">Leave a Comment</h4>
             <?php if($comment_message): ?>
-            <div style="background: <?php echo $success ? 'var(--success-color)' : 'var(--danger-color)'; ?>; color: white; padding: 0.75rem 1rem; border-radius: var(--border-radius); margin-bottom: 1rem; font-size: 0.875rem;">
+            <div style="background: var(--success-color); color: white; padding: 0.75rem 1rem; border-radius: var(--border-radius); margin-bottom: 1rem; font-size: 0.875rem;">
                 <?php echo htmlspecialchars($comment_message); ?>
             </div>
             <?php endif; ?>
             
-            <form method="POST" action="comment_handler.php" onsubmit="return handleCommentSubmit(this)">
+            <form method="POST" action="">
                 <input type="hidden" name="post_id" value="<?php echo $post['id']; ?>">
                 <input type="hidden" name="parent_id" value="0">
                 <div class="form-row">

@@ -22,3 +22,5 @@
 [06-Aug-2025 12:55:38 UTC] PHP Warning:  Undefined array key "author" in /home/aurioni1/public_html/clickmaster.uk/post.php on line 148
 [06-Aug-2025 12:55:38 UTC] PHP Warning:  Undefined array key "author" in /home/aurioni1/public_html/clickmaster.uk/post.php on line 169
 [06-Aug-2025 12:55:38 UTC] PHP Warning:  Undefined array key "author" in /home/aurioni1/public_html/clickmaster.uk/post.php on line 235
+[06-Aug-2025 17:20:09 UTC] PHP Parse error:  syntax error, unexpected token "<", expecting end of file in /home/aurioni1/public_html/clickmaster.uk/about.php on line 5
+[06-Aug-2025 17:20:10 UTC] PHP Parse error:  syntax error, unexpected token "<", expecting end of file in /home/aurioni1/public_html/clickmaster.uk/about.php on line 5

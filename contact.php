@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'track_visit.php';
 $message = "";
 $success = false;
 
@@ -67,11 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <span>Home</span>
             </a>
             <a href="category.php?cat=Windows 10">
-                <i class="fab fa-windows"></i>
+                <i class="fas fa-desktop"></i>
                 <span>Windows 10</span>
             </a>
             <a href="category.php?cat=Windows 11">
-                <i class="fas fa-desktop"></i>
+                <i class="fas fa-laptop"></i>
                 <span>Windows 11</span>
             </a>
             <a href="about.php">
@@ -262,6 +263,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 </div>
 
+<!-- Floating Action Buttons -->
+<div class="floating-actions">
+    <a href="#" onclick="scrollToTop(); return false;" class="fab" title="Back to Top" aria-label="Back to top">
+        <i class="fas fa-arrow-up"></i>
+    </a>
+    <a href="contact.php" class="fab" title="Contact Us" aria-label="Contact us">
+        <i class="fas fa-envelope"></i>
+    </a>
+</div>
+
 <footer>
     <div class="footer-content">
         <h3><?php echo $site_name; ?></h3>
@@ -295,6 +306,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function toggleNav() {
     const nav = document.getElementById('mainNav');
     nav.classList.toggle('active');
+}
+
+// Scroll to top function
+function scrollToTop() {
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
 }
 
 // Close mobile nav when clicking outside

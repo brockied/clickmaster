@@ -352,13 +352,17 @@ nav a span {
     cursor: pointer;
     transition: var(--transition);
     white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
 
 .newsletter-form button:hover {
     background: var(--secondary-color);
 }
 
-/* FLOATING ACTIONS */
+/* FLOATING ACTIONS - FIXED AND PROPERLY CENTERED */
 .floating-actions {
     position: fixed;
     bottom: 2rem;
@@ -384,6 +388,7 @@ nav a span {
     transition: var(--transition);
     border: none;
     cursor: pointer;
+    position: relative;
 }
 
 .fab:hover {
@@ -393,7 +398,17 @@ nav a span {
     color: var(--white);
 }
 
-/* FOOTER REDESIGN */
+.fab i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* FOOTER REDESIGN - FIXED SOCIAL MEDIA BUTTONS */
 footer {
     background: var(--gray-900);
     color: var(--white);
@@ -419,38 +434,53 @@ footer {
 .footer-content > p {
     color: var(--gray-400);
     margin-bottom: 2rem;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
-/* CLEAN SOCIAL LINKS */
+/* CLEAN SOCIAL LINKS - FIXED AND PROPERLY CENTERED */
 .social-links {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1rem;
     margin: 2rem 0;
+    flex-wrap: wrap;
 }
 
 .social-links a {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
     background: transparent;
-    border: 1px solid var(--gray-600);
+    border: 2px solid var(--gray-600);
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--gray-400);
     text-decoration: none;
     transition: var(--transition);
-    font-size: 1rem;
+    font-size: 1.25rem;
+    position: relative;
 }
 
 .social-links a:hover {
     background: var(--white);
     color: var(--gray-900);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     border-color: var(--white);
     box-shadow: var(--shadow-md);
+}
+
+.social-links a i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
 }
 
 /* POST CONTAINER */
@@ -541,6 +571,7 @@ footer {
     align-items: center;
     gap: 0.5rem;
     font-size: 0.875rem;
+    justify-content: center;
 }
 
 .btn-primary:hover {
@@ -562,6 +593,7 @@ footer {
     align-items: center;
     gap: 0.5rem;
     font-size: 0.875rem;
+    justify-content: center;
 }
 
 .btn-secondary:hover {
@@ -573,6 +605,17 @@ footer {
 @media (max-width: 1024px) {
     .container {
         padding: 0 1rem;
+    }
+    
+    .floating-actions {
+        bottom: 1.5rem;
+        right: 1.5rem;
+    }
+    
+    .fab {
+        width: 50px;
+        height: 50px;
+        font-size: 1.1rem;
     }
 }
 
@@ -695,6 +738,23 @@ footer {
     
     .post-content {
         padding: 1rem;
+    }
+    
+    .social-links a {
+        width: 44px;
+        height: 44px;
+        font-size: 1.1rem;
+    }
+    
+    .floating-actions {
+        bottom: 0.75rem;
+        right: 0.75rem;
+    }
+    
+    .fab {
+        width: 44px;
+        height: 44px;
+        font-size: 0.95rem;
     }
 }
 
@@ -963,6 +1023,10 @@ button:focus,
     font-weight: 500;
     cursor: pointer;
     transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
 
 .comment-form button:hover {
@@ -1069,6 +1133,7 @@ button:focus,
     font-size: 0.875rem;
     cursor: pointer;
     transition: var(--transition);
+    justify-content: center;
 }
 
 .engagement-btn:hover {

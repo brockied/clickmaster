@@ -1,0 +1,34 @@
+[06-Aug-2025 13:11:08 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:08 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.:/opt/alt/php84/usr/share/pear:/opt/alt/php84/usr/share/php:/usr/share/pear:/usr/share/php') in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:10 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:10 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.:/opt/alt/php84/usr/share/pear:/opt/alt/php84/usr/share/php:/usr/share/pear:/usr/share/php') in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:10 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:10 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.:/opt/alt/php84/usr/share/pear:/opt/alt/php84/usr/share/php:/usr/share/pear:/usr/share/php') in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:11 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:11 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.:/opt/alt/php84/usr/share/pear:/opt/alt/php84/usr/share/php:/usr/share/pear:/usr/share/php') in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:27 UTC] PHP Warning:  require_once(config.php): Failed to open stream: No such file or directory in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 13:11:27 UTC] PHP Fatal error:  Uncaught Error: Failed opening required 'config.php' (include_path='.:/opt/alt/php84/usr/share/pear:/opt/alt/php84/usr/share/php:/usr/share/pear:/usr/share/php') in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/comments.php on line 2
+[06-Aug-2025 14:27:57 UTC] PHP Parse error:  syntax error, unexpected token "<", expecting end of file in /home/aurioni1/public_html/clickmaster.uk/admin/analytics.php on line 6
+[06-Aug-2025 14:27:58 UTC] PHP Parse error:  syntax error, unexpected token "<", expecting end of file in /home/aurioni1/public_html/clickmaster.uk/admin/analytics.php on line 6
+[06-Aug-2025 14:27:58 UTC] PHP Parse error:  syntax error, unexpected token "<", expecting end of file in /home/aurioni1/public_html/clickmaster.uk/admin/analytics.php on line 6
+[06-Aug-2025 14:35:40 UTC] PHP Parse error:  syntax error, unexpected identifier " " in /home/aurioni1/public_html/clickmaster.uk/admin/analytics.php on line 8
+[06-Aug-2025 15:18:24 UTC] PHP Warning:  Undefined variable $message in /home/aurioni1/public_html/clickmaster.uk/admin/settings.php on line 520
+[06-Aug-2025 15:18:50 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function fetch_all_settings() in /home/aurioni1/public_html/clickmaster.uk/admin/settings.php:95
+Stack trace:
+#0 {main}
+  thrown in /home/aurioni1/public_html/clickmaster.uk/admin/settings.php on line 95

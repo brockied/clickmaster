@@ -491,6 +491,10 @@ $current_settings = [
                     <i class="fas fa-undo"></i>
                     Reset to Defaults
                 </button>
+                    <button class="btn btn-danger" onclick="resetData()">
+        <i class="fas fa-trash-alt"></i>
+        Reset All Post Views
+    </button>
             </div>
         </div>
 
@@ -983,6 +987,28 @@ $current_settings = [
     </div>
 
     <script>
+// ... (your existing settings.php script content)
+
+function resetData() {
+    if (confirm('Are you sure you want to reset all post view counts? This action cannot be undone.')) {
+        fetch('reset_analytics.php')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('All post view counts have been reset to 0.', 'success');
+                } else {
+                    showNotification('Failed to reset data: ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error resetting analytics data:', error);
+                showNotification('An error occurred while resetting the data.', 'error');
+            });
+    }
+}
+
+// ... (your existing settings.php script content)
+</script>
     // Enhanced Settings JavaScript
     let currentTab = 'general';
 

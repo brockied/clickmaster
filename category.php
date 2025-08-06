@@ -1,5 +1,6 @@
 <?php
 require_once 'config.php';
+require_once 'track_visit.php'; // <-- ADD THIS LINE
 
 // Get category from URL like category.php?cat=Windows%2011
 $category = isset($_GET['cat']) ? $_GET['cat'] : '';
@@ -27,12 +28,12 @@ try {
 // Get category info
 $category_info = [
     'Windows 10' => [
-        'icon' => 'fab fa-windows',
+        'icon' => 'fas fa-desktop',
         'color' => '#0078d4',
         'description' => 'Master Windows 10 with our comprehensive tutorials and expert tips'
     ],
     'Windows 11' => [
-        'icon' => 'fas fa-desktop',
+        'icon' => 'fas fa-laptop',
         'color' => '#00bcf2',
         'description' => 'Discover the latest Windows 11 features and productivity tricks'
     ],
@@ -101,11 +102,11 @@ $current_category = $category_info[$category] ?? [
                 <span>Home</span>
             </a>
             <a href="category.php?cat=Windows 10" <?php echo ($category === 'Windows 10') ? 'class="active"' : ''; ?>>
-                <i class="fab fa-windows"></i>
+                <i class="fas fa-desktop"></i>
                 <span>Windows 10</span>
             </a>
             <a href="category.php?cat=Windows 11" <?php echo ($category === 'Windows 11') ? 'class="active"' : ''; ?>>
-                <i class="fas fa-desktop"></i>
+                <i class="fas fa-laptop"></i>
                 <span>Windows 11</span>
             </a>
             <a href="about.php">
@@ -263,11 +264,11 @@ $current_category = $category_info[$category] ?? [
 
 <!-- Floating Action Buttons -->
 <div class="floating-actions">
-    <a href="#top" class="fab" title="Back to Top" aria-label="Back to top">
+    <a href="#" onclick="scrollToTop(); return false;" class="fab" title="Back to Top" aria-label="Back to top">
         <i class="fas fa-arrow-up"></i>
     </a>
     <a href="contact.php" class="fab" title="Contact Us" aria-label="Contact us">
-        <i class="fas fa-comment"></i>
+        <i class="fas fa-envelope"></i>
     </a>
 </div>
 
@@ -309,6 +310,14 @@ $current_category = $category_info[$category] ?? [
 function toggleNav() {
     const nav = document.getElementById('mainNav');
     nav.classList.toggle('active');
+}
+
+// Scroll to top function
+function scrollToTop() {
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
 }
 
 // Close mobile nav when clicking outside
