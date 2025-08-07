@@ -9,9 +9,6 @@ $success = false;
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        // In real implementation, update settings in database
-        // For each POST field, update the corresponding setting
-        
         $settings_updated = [];
         
         // General Settings
@@ -25,18 +22,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($_POST['google_analytics'])) $settings_updated['google_analytics'] = $_POST['google_analytics'];
         if (isset($_POST['facebook_pixel'])) $settings_updated['facebook_pixel'] = $_POST['facebook_pixel'];
         
+        // YouTube API Settings
+        if (isset($_POST['youtube_api_key'])) $settings_updated['youtube_api_key'] = $_POST['youtube_api_key'];
+        
         // Email Settings
         if (isset($_POST['smtp_host'])) $settings_updated['smtp_host'] = $_POST['smtp_host'];
         if (isset($_POST['smtp_username'])) $settings_updated['smtp_username'] = $_POST['smtp_username'];
         if (isset($_POST['smtp_password']) && !empty($_POST['smtp_password'])) {
             $settings_updated['smtp_password'] = $_POST['smtp_password'];
         }
+        if (isset($_POST['smtp_port'])) $settings_updated['smtp_port'] = $_POST['smtp_port'];
+        if (isset($_POST['smtp_encryption'])) $settings_updated['smtp_encryption'] = $_POST['smtp_encryption'];
         
         // Social Media Settings
         if (isset($_POST['social_facebook'])) $settings_updated['social_facebook'] = $_POST['social_facebook'];
         if (isset($_POST['social_twitter'])) $settings_updated['social_twitter'] = $_POST['social_twitter'];
         if (isset($_POST['social_youtube'])) $settings_updated['social_youtube'] = $_POST['social_youtube'];
         if (isset($_POST['social_instagram'])) $settings_updated['social_instagram'] = $_POST['social_instagram'];
+        if (isset($_POST['social_tiktok'])) $settings_updated['social_tiktok'] = $_POST['social_tiktok'];
         
         // Appearance Settings
         if (isset($_POST['theme_primary_color'])) $settings_updated['theme_primary_color'] = $_POST['theme_primary_color'];
@@ -45,10 +48,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Performance Settings
         if (isset($_POST['enable_caching'])) $settings_updated['enable_caching'] = $_POST['enable_caching'];
         if (isset($_POST['cache_duration'])) $settings_updated['cache_duration'] = $_POST['cache_duration'];
+        if (isset($_POST['maintenance_mode'])) $settings_updated['maintenance_mode'] = $_POST['maintenance_mode'];
+        if (isset($_POST['registration_enabled'])) $settings_updated['registration_enabled'] = $_POST['registration_enabled'];
         
         // Handle file uploads (logo, favicon)
         if (!empty($_FILES['site_logo']['name'])) {
             $upload_dir = '../assets/uploads/';
+            if (!file_exists($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
             $logo_file = $upload_dir . 'logo_' . time() . '_' . $_FILES['site_logo']['name'];
             if (move_uploaded_file($_FILES['site_logo']['tmp_name'], $logo_file)) {
                 $settings_updated['site_logo'] = str_replace('../', '', $logo_file);
@@ -57,17 +65,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         if (!empty($_FILES['site_favicon']['name'])) {
             $upload_dir = '../assets/uploads/';
+            if (!file_exists($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
+            }
             $favicon_file = $upload_dir . 'favicon_' . time() . '_' . $_FILES['site_favicon']['name'];
             if (move_uploaded_file($_FILES['site_favicon']['tmp_name'], $favicon_file)) {
                 $settings_updated['site_favicon'] = str_replace('../', '', $favicon_file);
             }
         }
         
-        // In real implementation:
-        // foreach($settings_updated as $key => $value) {
-        //     $stmt = $pdo->prepare("UPDATE settings SET setting_value = ? WHERE setting_key = ?");
-        //     $stmt->execute([$value, $key]);
-        // }
+        // Save settings to database
+        foreach($settings_updated as $key => $value) {
+            $stmt = $pdo->prepare("
+                INSERT INTO settings (setting_key, setting_value) 
+                VALUES (?, ?) 
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
+            ");
+            $stmt->execute([$key, $value]);
+        }
         
         $message = "Settings updated successfully!";
         $success = true;
@@ -78,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Current settings (in real implementation, fetch from database)
+// Get current settings from database
 $current_settings = [
     'site_name' => 'My Tutorial Site',
     'site_description' => 'Your source for viral Windows tutorials and tech secrets',
@@ -89,6 +104,7 @@ $current_settings = [
     'comment_moderation' => 'true',
     'google_analytics' => '',
     'facebook_pixel' => '',
+    'youtube_api_key' => '',
     'smtp_host' => '',
     'smtp_username' => '',
     'smtp_password' => '',
@@ -106,6 +122,16 @@ $current_settings = [
     'maintenance_mode' => 'false',
     'registration_enabled' => 'false'
 ];
+
+// Fetch actual settings from database
+try {
+    $stmt = $pdo->query("SELECT setting_key, setting_value FROM settings");
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $current_settings[$row['setting_key']] = $row['setting_value'];
+    }
+} catch (PDOException $e) {
+    // Use defaults if table doesn't exist
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -116,13 +142,10 @@ $current_settings = [
     <link rel="stylesheet" href="assets/css/admin.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Color Picker -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/themes/nano.min.css"/>
-    <script src="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/pickr.min.js"></script>
-    
     <script src="assets/js/admin.js" defer></script>
     
     <style>
+        /* Settings page specific styles */
         .settings-tabs {
             display: flex;
             background: white;
@@ -146,6 +169,7 @@ $current_settings = [
             align-items: center;
             justify-content: center;
             gap: 10px;
+            font-size: 0.9rem;
         }
         
         .tab-button:hover {
@@ -215,12 +239,14 @@ $current_settings = [
             display: flex;
             align-items: center;
             gap: 8px;
+            font-size: 0.95rem;
         }
         
         .setting-description {
             font-size: 0.85rem;
             color: var(--admin-text-light);
             margin-bottom: 5px;
+            line-height: 1.4;
         }
         
         .color-picker-container {
@@ -288,109 +314,110 @@ $current_settings = [
             transform: translateX(26px);
         }
         
-        .file-upload-area {
-            border: 2px dashed #ddd;
+        .youtube-api-section {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.05), rgba(255, 0, 0, 0.1));
+            border: 2px solid rgba(255, 0, 0, 0.2);
             border-radius: var(--border-radius);
-            padding: 30px;
-            text-align: center;
-            background: #f8f9fa;
-            transition: var(--transition);
-            cursor: pointer;
+            padding: 25px;
+            margin-top: 20px;
         }
         
-        .file-upload-area:hover {
-            border-color: var(--admin-primary);
-            background: rgba(102, 126, 234, 0.05);
-        }
-        
-        .file-upload-area.dragover {
-            border-color: var(--admin-primary);
-            background: rgba(102, 126, 234, 0.1);
-        }
-        
-        .current-file {
-            margin-top: 15px;
-            padding: 10px;
-            background: white;
-            border-radius: var(--border-radius);
-            border: 1px solid #e9ecef;
+        .youtube-api-header {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 15px;
+            margin-bottom: 20px;
         }
         
-        .current-file img {
-            width: 40px;
-            height: 40px;
-            object-fit: cover;
-            border-radius: 4px;
+        .youtube-api-header h4 {
+            margin: 0;
+            color: #c4302b;
+            font-size: 1.2rem;
+            font-weight: 600;
         }
         
-        .test-email-section {
-            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        .api-instructions {
+            background: rgba(255, 255, 255, 0.8);
             border-radius: var(--border-radius);
             padding: 20px;
-            margin-top: 20px;
+            margin-bottom: 20px;
         }
         
-        .cache-controls {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            margin-top: 20px;
-        }
-        
-        .cache-btn {
-            padding: 12px 20px;
-            border: none;
-            border-radius: var(--border-radius);
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .btn-clear-cache {
-            background: linear-gradient(135deg, var(--admin-warning), #ff9ff3);
-            color: var(--admin-dark);
-        }
-        
-        .btn-preload-cache {
-            background: linear-gradient(135deg, var(--admin-success), #26de81);
-            color: white;
-        }
-        
-        .system-info {
-            background: #f8f9fa;
-            border-radius: var(--border-radius);
-            padding: 20px;
-            margin-top: 20px;
-        }
-        
-        .system-info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-        }
-        
-        .system-info-item {
-            background: white;
-            padding: 15px;
-            border-radius: var(--border-radius);
-            border: 1px solid #e9ecef;
-        }
-        
-        .system-info-label {
-            font-weight: 600;
+        .api-instructions h5 {
+            margin: 0 0 15px;
             color: var(--admin-text);
+            font-weight: 600;
+        }
+        
+        .api-instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .api-instructions li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        .api-instructions a {
+            color: #1976d2;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .api-instructions a:hover {
+            text-decoration: underline;
+        }
+        
+        .api-test-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: var(--border-radius);
+        }
+        
+        .test-url-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: var(--border-radius);
+            margin-bottom: 15px;
             font-size: 0.9rem;
         }
         
-        .system-info-value {
-            color: var(--admin-text-light);
-            margin-top: 5px;
+        .test-api-btn {
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        
+        .test-api-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 0, 0, 0.3);
+        }
+        
+        .test-result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+        }
+        
+        .test-result.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4caf50;
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+        
+        .test-result.error {
+            background: rgba(244, 67, 54, 0.1);
+            color: #f44336;
+            border: 1px solid rgba(244, 67, 54, 0.3);
         }
         
         @media (max-width: 768px) {
@@ -400,6 +427,8 @@ $current_settings = [
             
             .tab-button {
                 flex-basis: 50%;
+                font-size: 0.8rem;
+                padding: 15px 10px;
             }
             
             .settings-grid {
@@ -487,14 +516,10 @@ $current_settings = [
                     <i class="fas fa-save"></i>
                     Save All Changes
                 </button>
-                <button class="btn btn-warning" onclick="resetToDefaults()">
-                    <i class="fas fa-undo"></i>
-                    Reset to Defaults
+                <button class="btn btn-danger" onclick="resetData()">
+                    <i class="fas fa-trash-alt"></i>
+                    Reset All Post Views
                 </button>
-                    <button class="btn btn-danger" onclick="resetData()">
-        <i class="fas fa-trash-alt"></i>
-        Reset All Post Views
-    </button>
             </div>
         </div>
 
@@ -511,13 +536,13 @@ $current_settings = [
                 <i class="fas fa-cog"></i>
                 General
             </button>
+            <button class="tab-button" onclick="switchTab('api')" id="api-tab">
+                <i class="fab fa-youtube"></i>
+                YouTube API
+            </button>
             <button class="tab-button" onclick="switchTab('appearance')" id="appearance-tab">
                 <i class="fas fa-palette"></i>
                 Appearance
-            </button>
-            <button class="tab-button" onclick="switchTab('seo')" id="seo-tab">
-                <i class="fas fa-search"></i>
-                SEO & Analytics
             </button>
             <button class="tab-button" onclick="switchTab('email')" id="email-tab">
                 <i class="fas fa-envelope"></i>
@@ -571,54 +596,6 @@ $current_settings = [
 
                 <div class="settings-section">
                     <div class="section-header">
-                        <h3><i class="fas fa-image"></i> Branding</h3>
-                        <p>Upload your logo and favicon</p>
-                    </div>
-                    <div class="section-body">
-                        <div class="settings-grid">
-                            <div class="setting-item">
-                                <label class="setting-label">
-                                    <i class="fas fa-image"></i>
-                                    Site Logo
-                                </label>
-                                <div class="setting-description">
-                                    Upload your site logo (recommended: 200x60px, PNG or SVG)
-                                </div>
-                                <div class="file-upload-area" onclick="document.getElementById('logoUpload').click()">
-                                    <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: #ccc; margin-bottom: 10px;"></i>
-                                    <p>Click to upload logo or drag and drop</p>
-                                    <small>PNG, JPG, SVG up to 2MB</small>
-                                </div>
-                                <input type="file" id="logoUpload" name="site_logo" accept="image/*" style="display: none;">
-                                <?php if($current_settings['site_logo']): ?>
-                                <div class="current-file">
-                                    <img src="<?php echo $current_settings['site_logo']; ?>" alt="Current logo">
-                                    <span>Current logo</span>
-                                </div>
-                                <?php endif; ?>
-                            </div>
-                            
-                            <div class="setting-item">
-                                <label class="setting-label">
-                                    <i class="fas fa-star"></i>
-                                    Favicon
-                                </label>
-                                <div class="setting-description">
-                                    Upload your site favicon (recommended: 32x32px, ICO or PNG)
-                                </div>
-                                <div class="file-upload-area" onclick="document.getElementById('faviconUpload').click()">
-                                    <i class="fas fa-star" style="font-size: 2rem; color: #ccc; margin-bottom: 10px;"></i>
-                                    <p>Click to upload favicon</p>
-                                    <small>ICO, PNG up to 1MB</small>
-                                </div>
-                                <input type="file" id="faviconUpload" name="site_favicon" accept=".ico,.png" style="display: none;">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <div class="section-header">
                         <h3><i class="fas fa-sliders-h"></i> Content Settings</h3>
                         <p>Configure how content is displayed and managed</p>
                     </div>
@@ -662,6 +639,108 @@ $current_settings = [
                                     <input type="checkbox" name="comment_moderation" <?php echo $current_settings['comment_moderation'] === 'true' ? 'checked' : ''; ?>>
                                     <span class="slider"></span>
                                 </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <div class="section-header">
+                        <h3><i class="fas fa-chart-line"></i> Analytics</h3>
+                        <p>Connect your analytics and tracking tools</p>
+                    </div>
+                    <div class="section-body">
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <i class="fab fa-google"></i>
+                                    Google Analytics ID
+                                </label>
+                                <div class="setting-description">
+                                    Your Google Analytics tracking ID (e.g., G-XXXXXXXXXX)
+                                </div>
+                                <input type="text" name="google_analytics" class="form-control" 
+                                       placeholder="G-XXXXXXXXXX"
+                                       value="<?php echo htmlspecialchars($current_settings['google_analytics']); ?>">
+                            </div>
+                            
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <i class="fab fa-facebook"></i>
+                                    Facebook Pixel ID
+                                </label>
+                                <div class="setting-description">
+                                    Your Facebook Pixel ID for tracking conversions
+                                </div>
+                                <input type="text" name="facebook_pixel" class="form-control" 
+                                       placeholder="XXXXXXXXXXXXXXX"
+                                       value="<?php echo htmlspecialchars($current_settings['facebook_pixel']); ?>">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- YouTube API Tab -->
+            <div class="tab-content" id="api-content">
+                <div class="settings-section">
+                    <div class="section-header">
+                        <h3><i class="fab fa-youtube"></i> YouTube API Configuration</h3>
+                        <p>Configure YouTube integration for enhanced video features</p>
+                    </div>
+                    <div class="section-body">
+                        <div class="youtube-api-section">
+                            <div class="youtube-api-header">
+                                <i class="fab fa-youtube" style="font-size: 2rem; color: #ff0000;"></i>
+                                <h4>YouTube Data API v3</h4>
+                            </div>
+                            
+                            <div class="api-instructions">
+                                <h5><i class="fas fa-info-circle"></i> How to get your YouTube API Key:</h5>
+                                <ol>
+                                    <li>Go to the <a href="https://console.developers.google.com/" target="_blank">Google Cloud Console</a></li>
+                                    <li>Create a new project or select an existing one</li>
+                                    <li>Enable the <strong>YouTube Data API v3</strong> from the API Library</li>
+                                    <li>Go to <strong>Credentials</strong> and click <strong>Create Credentials</strong></li>
+                                    <li>Select <strong>API Key</strong> and copy your new key</li>
+                                    <li>Optionally restrict the key to your domain for security</li>
+                                </ol>
+                                
+                                <div style="margin-top: 15px; padding: 15px; background: rgba(33, 150, 243, 0.1); border-radius: 8px; border-left: 4px solid #2196f3;">
+                                    <strong><i class="fas fa-lightbulb"></i> Benefits of adding API key:</strong>
+                                    <ul style="margin: 10px 0 0; padding-left: 20px;">
+                                        <li>Automatic video title and description fetching</li>
+                                        <li>Video duration and view count display</li>
+                                        <li>Thumbnail optimization</li>
+                                        <li>Better video validation and error handling</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <i class="fas fa-key"></i>
+                                    YouTube API Key
+                                </label>
+                                <div class="setting-description">
+                                    Your YouTube Data API v3 key from Google Cloud Console
+                                </div>
+                                <input type="text" name="youtube_api_key" class="form-control" 
+                                       placeholder="AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                       value="<?php echo htmlspecialchars($current_settings['youtube_api_key']); ?>">
+                            </div>
+                            
+                            <div class="api-test-section">
+                                <h5><i class="fas fa-flask"></i> Test Your API Key</h5>
+                                <p style="margin-bottom: 15px; color: var(--admin-text-light);">
+                                    Enter a YouTube URL to test if your API key is working correctly:
+                                </p>
+                                <input type="url" class="test-url-input" id="testYouTubeUrl" 
+                                       placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ">
+                                <button type="button" class="test-api-btn" onclick="testYouTubeAPI()">
+                                    <i class="fas fa-play"></i> Test API Key
+                                </button>
+                                <div id="testResult"></div>
                             </div>
                         </div>
                     </div>
@@ -727,45 +806,6 @@ $current_settings = [
                 </div>
             </div>
 
-            <!-- SEO & Analytics Tab -->
-            <div class="tab-content" id="seo-content">
-                <div class="settings-section">
-                    <div class="section-header">
-                        <h3><i class="fas fa-chart-line"></i> Analytics</h3>
-                        <p>Connect your analytics and tracking tools</p>
-                    </div>
-                    <div class="section-body">
-                        <div class="settings-grid">
-                            <div class="setting-item">
-                                <label class="setting-label">
-                                    <i class="fab fa-google"></i>
-                                    Google Analytics ID
-                                </label>
-                                <div class="setting-description">
-                                    Your Google Analytics tracking ID (e.g., G-XXXXXXXXXX)
-                                </div>
-                                <input type="text" name="google_analytics" class="form-control" 
-                                       placeholder="G-XXXXXXXXXX"
-                                       value="<?php echo htmlspecialchars($current_settings['google_analytics']); ?>">
-                            </div>
-                            
-                            <div class="setting-item">
-                                <label class="setting-label">
-                                    <i class="fab fa-facebook"></i>
-                                    Facebook Pixel ID
-                                </label>
-                                <div class="setting-description">
-                                    Your Facebook Pixel ID for tracking conversions
-                                </div>
-                                <input type="text" name="facebook_pixel" class="form-control" 
-                                       placeholder="XXXXXXXXXXXXXXX"
-                                       value="<?php echo htmlspecialchars($current_settings['facebook_pixel']); ?>">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Email Settings Tab -->
             <div class="tab-content" id="email-content">
                 <div class="settings-section">
@@ -811,23 +851,6 @@ $current_settings = [
                                 </label>
                                 <input type="number" name="smtp_port" class="form-control" 
                                        value="<?php echo htmlspecialchars($current_settings['smtp_port']); ?>">
-                            </div>
-                        </div>
-                        
-                        <div class="test-email-section">
-                            <h4 style="margin: 0 0 15px;"><i class="fas fa-paper-plane"></i> Test Email</h4>
-                            <p style="margin: 0 0 15px; color: var(--admin-text-light);">
-                                Send a test email to verify your SMTP configuration
-                            </p>
-                            <div style="display: flex; gap: 15px; align-items: end;">
-                                <div style="flex: 1;">
-                                    <input type="email" id="testEmail" class="form-control" 
-                                           placeholder="Enter email address for test">
-                                </div>
-                                <button type="button" class="btn btn-primary" onclick="sendTestEmail()">
-                                    <i class="fas fa-paper-plane"></i>
-                                    Send Test
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -928,53 +951,19 @@ $current_settings = [
                                 <input type="number" name="cache_duration" class="form-control" 
                                        value="<?php echo $current_settings['cache_duration']; ?>">
                             </div>
-                        </div>
-                        
-                        <div class="cache-controls">
-                            <button type="button" class="cache-btn btn-clear-cache" onclick="clearCache()">
-                                <i class="fas fa-trash"></i>
-                                Clear All Cache
-                            </button>
-                            <button type="button" class="cache-btn btn-preload-cache" onclick="preloadCache()">
-                                <i class="fas fa-sync"></i>
-                                Preload Cache
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="settings-section">
-                    <div class="section-header">
-                        <h3><i class="fas fa-info-circle"></i> System Information</h3>
-                        <p>Current system status and information</p>
-                    </div>
-                    <div class="section-body">
-                        <div class="system-info">
-                            <div class="system-info-grid">
-                                <div class="system-info-item">
-                                    <div class="system-info-label">PHP Version</div>
-                                    <div class="system-info-value"><?php echo PHP_VERSION; ?></div>
+                            
+                            <div class="setting-item">
+                                <label class="setting-label">
+                                    <i class="fas fa-wrench"></i>
+                                    Maintenance Mode
+                                </label>
+                                <div class="setting-description">
+                                    Show maintenance page to visitors (admins can still access)
                                 </div>
-                                <div class="system-info-item">
-                                    <div class="system-info-label">Server Software</div>
-                                    <div class="system-info-value"><?php echo $_SERVER['SERVER_SOFTWARE'] ?? 'Unknown'; ?></div>
-                                </div>
-                                <div class="system-info-item">
-                                    <div class="system-info-label">Database</div>
-                                    <div class="system-info-value">MySQL <?php echo '8.0+'; ?></div>
-                                </div>
-                                <div class="system-info-item">
-                                    <div class="system-info-label">Max Upload Size</div>
-                                    <div class="system-info-value"><?php echo ini_get('upload_max_filesize'); ?></div>
-                                </div>
-                                <div class="system-info-item">
-                                    <div class="system-info-label">Memory Limit</div>
-                                    <div class="system-info-value"><?php echo ini_get('memory_limit'); ?></div>
-                                </div>
-                                <div class="system-info-item">
-                                    <div class="system-info-label">Disk Space</div>
-                                    <div class="system-info-value"><?php echo round(disk_free_space('.') / 1024 / 1024 / 1024, 2); ?> GB free</div>
-                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="maintenance_mode" <?php echo $current_settings['maintenance_mode'] === 'true' ? 'checked' : ''; ?>>
+                                    <span class="slider"></span>
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -987,29 +976,6 @@ $current_settings = [
     </div>
 
     <script>
-// ... (your existing settings.php script content)
-
-function resetData() {
-    if (confirm('Are you sure you want to reset all post view counts? This action cannot be undone.')) {
-        fetch('reset_analytics.php')
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showNotification('All post view counts have been reset to 0.', 'success');
-                } else {
-                    showNotification('Failed to reset data: ' + data.message, 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error resetting analytics data:', error);
-                showNotification('An error occurred while resetting the data.', 'error');
-            });
-    }
-}
-
-// ... (your existing settings.php script content)
-</script>
-    // Enhanced Settings JavaScript
     let currentTab = 'general';
 
     function toggleSidebar() {
@@ -1036,19 +1002,28 @@ function resetData() {
     }
 
     function saveAllSettings() {
-        const form = document.getElementById('settingsForm');
-        form.submit();
+        document.getElementById('settingsForm').submit();
     }
 
-    function resetToDefaults() {
-        if (confirm('Are you sure you want to reset all settings to their default values? This action cannot be undone.')) {
-            // In real implementation, send AJAX request to reset settings
-            showNotification('Settings reset to defaults!', 'success');
+    function resetData() {
+        if (confirm('Are you sure you want to reset all post view counts? This action cannot be undone.')) {
+            fetch('reset_analytics.php')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('All post view counts have been reset to 0.', 'success');
+                    } else {
+                        showNotification('Failed to reset data: ' + data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error resetting analytics data:', error);
+                    showNotification('An error occurred while resetting the data.', 'error');
+                });
         }
     }
 
     function openColorPicker(type) {
-        // Simple color picker implementation
         const input = document.getElementById(type + 'ColorInput');
         const tempInput = document.createElement('input');
         tempInput.type = 'color';
@@ -1073,27 +1048,56 @@ function resetData() {
         livePreview.style.background = `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`;
     }
 
-    function sendTestEmail() {
-        const email = document.getElementById('testEmail').value;
-        if (!email) {
-            showNotification('Please enter an email address', 'error');
+    function testYouTubeAPI() {
+        const testUrl = document.getElementById('testYouTubeUrl').value.trim();
+        const apiKey = document.querySelector('input[name="youtube_api_key"]').value.trim();
+        const resultDiv = document.getElementById('testResult');
+        
+        if (!testUrl) {
+            resultDiv.innerHTML = '<div class="test-result error"><i class="fas fa-exclamation-triangle"></i> Please enter a YouTube URL to test.</div>';
             return;
         }
         
-        // In real implementation, send AJAX request
-        showNotification('Test email sent successfully!', 'success');
-    }
-
-    function clearCache() {
-        if (confirm('Are you sure you want to clear all cache? This may temporarily slow down your website.')) {
-            // In real implementation, send AJAX request
-            showNotification('Cache cleared successfully!', 'success');
+        if (!apiKey) {
+            resultDiv.innerHTML = '<div class="test-result error"><i class="fas fa-exclamation-triangle"></i> Please enter your YouTube API key first.</div>';
+            return;
         }
-    }
-
-    function preloadCache() {
-        // In real implementation, send AJAX request
-        showNotification('Cache preloading started. This may take a few minutes.', 'success');
+        
+        // Extract video ID from URL
+        const videoIdMatch = testUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+        
+        if (!videoIdMatch) {
+            resultDiv.innerHTML = '<div class="test-result error"><i class="fas fa-exclamation-triangle"></i> Invalid YouTube URL format.</div>';
+            return;
+        }
+        
+        const videoId = videoIdMatch[1];
+        resultDiv.innerHTML = '<div style="padding: 15px; text-align: center; color: #666;"><i class="fas fa-spinner fa-spin"></i> Testing API key...</div>';
+        
+        // Test the API key by making a request to YouTube API
+        fetch(`https://www.googleapis.com/youtube/v3/videos?id=${videoId}&key=${apiKey}&part=snippet,statistics`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultDiv.innerHTML = `<div class="test-result error"><i class="fas fa-times-circle"></i> API Error: ${data.error.message}</div>`;
+                } else if (data.items && data.items.length > 0) {
+                    const video = data.items[0];
+                    resultDiv.innerHTML = `
+                        <div class="test-result success">
+                            <i class="fas fa-check-circle"></i> <strong>API Key is working!</strong><br>
+                            <strong>Video:</strong> ${video.snippet.title}<br>
+                            <strong>Channel:</strong> ${video.snippet.channelTitle}<br>
+                            <strong>Views:</strong> ${parseInt(video.statistics.viewCount).toLocaleString()}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = '<div class="test-result error"><i class="fas fa-exclamation-triangle"></i> Video not found or API key invalid.</div>';
+                }
+            })
+            .catch(error => {
+                console.error('API Test Error:', error);
+                resultDiv.innerHTML = '<div class="test-result error"><i class="fas fa-times-circle"></i> Error testing API key. Check console for details.</div>';
+            });
     }
 
     function showNotification(message, type = 'success') {
@@ -1111,76 +1115,8 @@ function resetData() {
         }, 5000);
     }
 
-    // Initialize drag and drop for file uploads
-    function initFileUploads() {
-        const uploadAreas = document.querySelectorAll('.file-upload-area');
-        
-        uploadAreas.forEach(area => {
-            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-                area.addEventListener(eventName, preventDefaults, false);
-            });
-            
-            ['dragenter', 'dragover'].forEach(eventName => {
-                area.addEventListener(eventName, highlight, false);
-            });
-            
-            ['dragleave', 'drop'].forEach(eventName => {
-                area.addEventListener(eventName, unhighlight, false);
-            });
-            
-            area.addEventListener('drop', handleDrop, false);
-        });
-        
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        
-        function highlight(e) {
-            e.target.closest('.file-upload-area').classList.add('dragover');
-        }
-        
-        function unhighlight(e) {
-            e.target.closest('.file-upload-area').classList.remove('dragover');
-        }
-        
-        function handleDrop(e) {
-            const files = e.dataTransfer.files;
-            const uploadArea = e.target.closest('.file-upload-area');
-            
-            if (files.length > 0) {
-                // Find the associated file input
-                const fileInput = uploadArea.parentNode.querySelector('input[type="file"]');
-                if (fileInput) {
-                    fileInput.files = files;
-                    // Trigger change event
-                    fileInput.dispatchEvent(new Event('change'));
-                }
-            }
-        }
-    }
-
-    // Auto-save functionality
-    let autoSaveTimeout;
-    function setupAutoSave() {
-        const inputs = document.querySelectorAll('input, textarea, select');
-        inputs.forEach(input => {
-            input.addEventListener('change', () => {
-                clearTimeout(autoSaveTimeout);
-                autoSaveTimeout = setTimeout(() => {
-                    // In real implementation, save to local storage or send AJAX request
-                    console.log('Auto-saving settings...');
-                }, 2000);
-            });
-        });
-    }
-
-    // Initialize everything when page loads
+    // Initialize color preview updates
     document.addEventListener('DOMContentLoaded', function() {
-        initFileUploads();
-        setupAutoSave();
-        
-        // Update color previews on input change
         document.getElementById('primaryColorInput').addEventListener('change', function() {
             updateColorPreview('primary', this.value);
         });
@@ -1191,7 +1127,6 @@ function resetData() {
         
         // Form validation
         document.getElementById('settingsForm').addEventListener('submit', function(e) {
-            // Basic validation
             const requiredFields = this.querySelectorAll('[required]');
             let isValid = true;
             
